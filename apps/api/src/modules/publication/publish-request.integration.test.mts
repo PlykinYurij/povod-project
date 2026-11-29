@@ -1097,6 +1097,64 @@ test("rejects processing or foreign photos and publishes an owned ready renditio
   );
 });
 
+test("serializes an owner's save and an administrator's publication of the reviewed revision", async () => {
+  const owner = await user();
+  const { project, request, input, content } = await fixture(owner.id);
+  const projectId = project!.id;
+  const updatedContent = {
+    ...content,
+    names: { ...content.names, first: "Мария" },
+  };
+
+  const [saved, published] = await Promise.all([
+    fetch(`${origin}/api/v1/projects/${projectId}/draft`, {
+      method: "PATCH",
+      headers: {
+        ...owner.headers,
+        Origin: TEST_ORIGIN,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        title: "Новая редакция",
+        expectedRevision: input.expectedProjectRevision,
+        content: updatedContent,
+      }),
+    }),
+    publish(request.id, input),
+  ]);
+  const stored = await db.project.findUniqueOrThrow({
+    where: { id: projectId },
+  });
+  const publication = await db.publication.findUnique({ where: { projectId } });
+
+  if (published.status === 201) {
+    await expectError(saved, 409, "CONTENT_LOCKED");
+    expect(stored).toMatchObject({
+      revision: input.expectedProjectRevision,
+      content,
+    });
+    expect(publication).not.toBeNull();
+    expect(
+      await db.publicationSnapshot.findMany({
+        where: { publicationId: publication!.id },
+      }),
+    ).toMatchObject([
+      { projectRevision: input.expectedProjectRevision, content },
+    ]);
+  } else {
+    await expectError(published, 409, "REVISION_CONFLICT");
+    expect(saved.status).toBe(200);
+    expect(stored).toMatchObject({
+      revision: input.expectedProjectRevision + 1,
+      content: updatedContent,
+    });
+    expect(publication).toBeNull();
+    expect(
+      await db.serviceRequest.findUniqueOrThrow({ where: { id: request.id } }),
+    ).toMatchObject({ status: "IN_PROGRESS" });
+  }
+});
+
 test("serializes two operators on one request and two projects on one address", async () => {
   const a = await fixture(null);
   const b = await fixture(null);
