@@ -9,10 +9,21 @@ let catalogAvailable = true;
 const server = createServer((request, response) => {
   const catalog = request.url === "/api/v1/templates";
   const failure = catalog && !catalogAvailable;
-  response.writeHead(failure ? 503 : 200, { "Content-Type": "application/json" });
-  response.end(JSON.stringify(failure
-    ? { error: { requestId, message: privateMarker }, contact: privateMarker }
-    : catalog ? { items: [], categories: [] } : { status: "ok" }));
+  response.writeHead(failure ? 503 : 200, {
+    "Content-Type": "application/json",
+  });
+  response.end(
+    JSON.stringify(
+      failure
+        ? {
+            error: { requestId, message: privateMarker },
+            contact: privateMarker,
+          }
+        : catalog
+          ? { items: [], categories: [] }
+          : { status: "ok" },
+    ),
+  );
 });
 
 function start() {
@@ -24,7 +35,7 @@ function start() {
 
 function stop() {
   return new Promise((done, reject) => {
-    server.close((error) => error ? reject(error) : done());
+    server.close((error) => (error ? reject(error) : done()));
   });
 }
 
@@ -60,7 +71,15 @@ try {
   assert.equal(check(unreachable, "api-liveness").reason, "transport");
   assert.equal(check(unreachable, "catalog-db-read").reason, "transport");
 
-  console.log(JSON.stringify({ baseline, catalogFailure, recovered, diskPressure, unreachable }));
+  console.log(
+    JSON.stringify({
+      baseline,
+      catalogFailure,
+      recovered,
+      diskPressure,
+      unreachable,
+    }),
+  );
 } finally {
   if (server.listening) await stop();
 }
