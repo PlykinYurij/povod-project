@@ -88,7 +88,7 @@ npm run test:database
 
 ## Закрытый dev-стенд на этом компьютере
 
-Сейчас это **HTTPS-демостенд** для готового комплекта. На нём проверяются главная, статика, закрытый вход и `/api/health`. БД, кабинет, медиа, воркеры и почта на стенде ещё не подключены. Для этих сценариев используйте запуск разработки выше.
+Это **локальный HTTPS-стенд** для готового комплекта. Базовый режим проверяет главную, статику, закрытый вход и `/api/health`. Режим с отдельной временной PostgreSQL дополнительно открывает чтение каталога по `/api/v1/templates`. Для кабинета, публикаций, медиа, RSVP и почты используйте запуск разработки выше.
 
 1. Используйте готовый Windows-комплект либо соберите новый на чистом коммите. Сохраните из результата `output`, `sha` и `manifestSha256`. Для чужого комплекта берите SHA и хеш из доверенного отчёта сборки.
 2. Запустите шлюз с корневым `.env`. На Windows скрипт использует OpenSSL из Git for Windows по пути `C:/Program Files/Git/usr/bin/openssl.exe`.
@@ -101,6 +101,14 @@ $candidateSha = Read-Host 'sha'
 $candidateDigest = Read-Host 'manifestSha256'
 node --env-file=.env scripts/artifact/local-stage.mjs --serve $candidateDir $candidateSha $candidateDigest
 ```
+
+Для проверки каталога запустите Docker Desktop, убедитесь, что локально доступен образ `postgres:17.12-bookworm`, и используйте:
+
+```powershell
+node --env-file=.env scripts/artifact/local-stage.mjs --database --serve $candidateDir $candidateSha $candidateDigest
+```
+
+Откройте `/api/v1/templates` по адресу шлюза. Стенд применяет миграции из выбранного комплекта и даёт экземпляру API доступ только на чтение каталога. База разработки, её учётные данные и данные из неё при этом не используются.
 
 `curl.exe --cacert <certificate> -u <username> <url>` запрашивает пароль интерактивно. Остановите стенд через Ctrl+C. Для учения с переключением версий нужны два комплекта. [Команда репетиции и ожидаемые статусы](docs/operations/local-stage.md)
 

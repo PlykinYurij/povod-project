@@ -10,12 +10,14 @@ import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import { verifyBundle } from "./integrity.mjs";
+import { startCatalogDatabase } from "./local-stage-database.mjs";
 
 const exec = promisify(execFile);
 const loopback = "127.0.0.1";
 const mainHost = "app.invite.localhost";
 const guestHost = "demo.invite.localhost";
 const allowedHosts = new Set([loopback, "localhost", mainHost, guestHost]);
+const catalogRoute = "/api/v1/templates";
 
 async function listen(server) {
   await new Promise((resolve, reject) => {
@@ -73,7 +75,7 @@ async function awaitReady(port, route, host, child, signal) {
   throw new Error("Runtime did not become ready");
 }
 
-async function prepare(directory, destination, children, signal) {
+async function prepare(directory, destination, children, signal, databases) {
   const ports = {};
   const reservations = [];
   try {
@@ -95,6 +97,13 @@ async function prepare(directory, destination, children, signal) {
       reservations.filter((server) => server.listening).map(close),
     );
   }
+  const databaseUrl = databases
+    ? await startCatalogDatabase(
+        path.join(destination, "api/apps/api/prisma/migrations"),
+        databases,
+        signal,
+      )
+    : undefined;
   for (const component of ["web", "api"]) {
     signal.throwIfAborted();
     const entry =
@@ -110,6 +119,9 @@ async function prepare(directory, destination, children, signal) {
         PORT: String(ports[component]),
         POVOD_INTERNAL_API_ORIGIN: "http://" + loopback + ":" + ports.api,
         PUBLIC_INVITATION_BASE_DOMAIN: "invite.localhost",
+        ...(component === "api" && databaseUrl
+          ? { DATABASE_URL: databaseUrl }
+          : {}),
       },
       windowsHide: true,
       stdio: "ignore",
@@ -127,7 +139,7 @@ async function prepare(directory, destination, children, signal) {
   return ports;
 }
 
-function gate({ key, cert, authorization, current }) {
+function gate({ key, cert, authorization, current, database }) {
   return createServer({ key, cert }, (incoming, outgoing) => {
     const rawHost = incoming.headers.host ?? "";
     const host = rawHost.replace(/:\d+$/, "");
@@ -155,7 +167,9 @@ function gate({ key, cert, authorization, current }) {
       outgoing.writeHead(405, { Allow: "GET" }).end();
       return;
     }
-    const api = route === "/api/health";
+    const api =
+      route === "/api/health" ||
+      (database && host !== guestHost && route === catalogRoute);
     if (!api && route.startsWith("/api/")) {
       outgoing.writeHead(404).end();
       return;
@@ -164,7 +178,7 @@ function gate({ key, cert, authorization, current }) {
       {
         host: loopback,
         port: current()[api ? "api" : "web"],
-        path: api ? "/health" : route,
+        path: route === "/api/health" ? "/health" : route,
         headers: {
           host,
           "x-forwarded-host": host,
@@ -190,7 +204,7 @@ function gate({ key, cert, authorization, current }) {
   });
 }
 
-async function stageChecks(port, cert, authorization) {
+async function stageChecks(port, cert, authorization, database) {
   const send = (host, route, authenticated) =>
     request(httpsRequest, {
       host: loopback,
@@ -226,6 +240,17 @@ async function stageChecks(port, cert, authorization) {
     "Guest host must not serve the platform account route",
   );
   assert.equal((await send("outside.example", "/", true)).status, 400);
+  if (database) {
+    assert.equal((await send(mainHost, catalogRoute, false)).status, 401);
+    assert.equal((await send(guestHost, catalogRoute, true)).status, 404);
+    const catalog = await send(mainHost, catalogRoute, true);
+    assert.equal(catalog.status, 200);
+    const body = JSON.parse(catalog.body);
+    assert.ok(Array.isArray(body.categories) && body.categories.length > 0);
+    assert.ok(Array.isArray(body.items) && body.items.length > 0);
+  } else {
+    assert.equal((await send(mainHost, catalogRoute, true)).status, 404);
+  }
   return {
     web: 200,
     staticAsset: 200,
@@ -233,6 +258,7 @@ async function stageChecks(port, cert, authorization) {
     guestAccount: 404,
     anonymous: 401,
     unknownHost: 400,
+    catalog: database ? 200 : 404,
   };
 }
 
@@ -254,6 +280,8 @@ function waitForShutdown(signal) {
 
 async function main(signal) {
   const args = process.argv.slice(2);
+  const database = args[0] === "--database";
+  if (database) args.shift();
   const serve = args[0] === "--serve";
   const [
     candidateDir,
@@ -272,7 +300,7 @@ async function main(signal) {
     (!serve && (!priorDigest || candidateSha === priorSha))
   )
     throw new Error(
-      "Usage: node scripts/artifact/local-stage.mjs <candidate-dir> <candidate-sha> <candidate-manifest-sha256> <prior-dir> <prior-sha> <prior-manifest-sha256> | --serve <dir> <sha> <manifest-sha256>",
+      "Usage: node scripts/artifact/local-stage.mjs [--database] <candidate-dir> <candidate-sha> <candidate-manifest-sha256> <prior-dir> <prior-sha> <prior-manifest-sha256> | [--database] --serve <dir> <sha> <manifest-sha256>",
     );
   const kits = [[candidateDir, candidateSha, candidateDigest]];
   if (!serve) kits.push([priorDir, priorSha, priorDigest]);
@@ -294,6 +322,7 @@ async function main(signal) {
     await mkdtemp(path.join(tempRoot, "povod-local-stage-")),
   );
   const children = [];
+  const databases = database ? [] : undefined;
   let gateway;
   try {
     const keyFile = path.join(temporary, "key.pem");
@@ -355,14 +384,21 @@ async function main(signal) {
       path.join(temporary, "candidate"),
       children,
       signal,
+      databases,
     );
-    gateway = gate({ key, cert, authorization, current: () => active });
+    gateway = gate({
+      key,
+      cert,
+      authorization,
+      current: () => active,
+      database,
+    });
     const port = await listen(gateway);
     console.log(
       JSON.stringify({
         role: "candidate",
         sha: candidateSha,
-        checks: await stageChecks(port, cert, authorization),
+        checks: await stageChecks(port, cert, authorization, database),
       }),
     );
     signal.throwIfAborted();
@@ -383,23 +419,29 @@ async function main(signal) {
       path.join(temporary, "prior"),
       children,
       signal,
+      databases,
     );
     console.log(
       JSON.stringify({
         role: "prior",
         sha: priorSha,
-        checks: await stageChecks(port, cert, authorization),
+        checks: await stageChecks(port, cert, authorization, database),
       }),
     );
   } finally {
     if (gateway?.listening) await close(gateway);
     await Promise.all(children.map(stopChild));
+    const databaseCleanup = await Promise.allSettled(
+      (databases ?? []).map((dispose) => dispose()),
+    );
     if (
       path.dirname(temporary) !== tempRoot ||
       !path.basename(temporary).startsWith("povod-local-stage-")
     )
       throw new Error("Unexpected temporary path");
     await rm(temporary, { recursive: true, force: true, maxRetries: 3 });
+    if (databaseCleanup.some(({ status }) => status === "rejected"))
+      throw new Error("Could not clean up a disposable stage database");
   }
 }
 
