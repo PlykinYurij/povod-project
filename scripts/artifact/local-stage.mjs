@@ -56,8 +56,9 @@ function request(requester, options) {
   });
 }
 
-async function awaitReady(port, route, host, child) {
+async function awaitReady(port, route, host, child, signal) {
   for (let attempt = 0; attempt < 100; attempt++) {
+    signal.throwIfAborted();
     if (child.exitCode !== null || child.signalCode !== null || !child.pid)
       throw new Error("Runtime exited before readiness");
     const result = await request(httpRequest, {
@@ -67,22 +68,23 @@ async function awaitReady(port, route, host, child) {
       headers: { host },
     }).catch(() => undefined);
     if (result?.status === 200) return;
-    await delay(200);
+    await delay(200, undefined, { signal });
   }
   throw new Error("Runtime did not become ready");
 }
 
-async function prepare(directory, destination, children) {
+async function prepare(directory, destination, children, signal) {
   const ports = {};
   const reservations = [];
   try {
     for (const component of ["web", "api"]) {
+      signal.throwIfAborted();
       const root = path.join(destination, component);
       await mkdir(root, { recursive: true });
       await exec(
         "tar",
         ["-xzf", path.join(directory, component + ".tar.gz"), "-C", root],
-        { windowsHide: true },
+        { windowsHide: true, signal },
       );
       const reservation = net.createServer();
       reservations.push(reservation);
@@ -94,6 +96,7 @@ async function prepare(directory, destination, children) {
     );
   }
   for (const component of ["web", "api"]) {
+    signal.throwIfAborted();
     const entry =
       component === "web" ? "apps/web/server.js" : "apps/api/dist/main.js";
     const child = spawn(process.execPath, [entry], {
@@ -118,6 +121,7 @@ async function prepare(directory, destination, children) {
       component === "web" ? "/" : "/health",
       mainHost,
       child,
+      signal,
     );
   }
   return ports;
@@ -241,19 +245,14 @@ async function stopChild(child) {
   });
 }
 
-function waitForShutdown() {
+function waitForShutdown(signal) {
+  if (signal.aborted) return Promise.resolve();
   return new Promise((resolve) => {
-    function stop() {
-      process.removeListener("SIGINT", stop);
-      process.removeListener("SIGTERM", stop);
-      resolve();
-    }
-    process.once("SIGINT", stop);
-    process.once("SIGTERM", stop);
+    signal.addEventListener("abort", () => resolve(), { once: true });
   });
 }
 
-async function main() {
+async function main(signal) {
   const args = process.argv.slice(2);
   const serve = args[0] === "--serve";
   const [
@@ -278,6 +277,7 @@ async function main() {
   const kits = [[candidateDir, candidateSha, candidateDigest]];
   if (!serve) kits.push([priorDir, priorSha, priorDigest]);
   for (const [directory, sha, digest] of kits) {
+    signal.throwIfAborted();
     const { target } = await verifyBundle(directory, sha, digest, {
       allowPreview: true,
     });
@@ -288,6 +288,7 @@ async function main() {
     )
       throw new Error("Kit runtime differs from this host");
   }
+  signal.throwIfAborted();
   const tempRoot = path.resolve(os.tmpdir());
   const temporary = path.resolve(
     await mkdtemp(path.join(tempRoot, "povod-local-stage-")),
@@ -325,7 +326,7 @@ async function main() {
           ",DNS:localhost,IP:" +
           loopback,
       ],
-      { windowsHide: true },
+      { windowsHide: true, signal },
     );
     const [key, cert] = await Promise.all([
       readFile(keyFile),
@@ -340,6 +341,7 @@ async function main() {
       candidateDir,
       path.join(temporary, "candidate"),
       children,
+      signal,
     );
     gateway = gate({ key, cert, authorization, current: () => active });
     const port = await listen(gateway);
@@ -350,8 +352,8 @@ async function main() {
         checks: await stageChecks(port, cert, authorization),
       }),
     );
+    signal.throwIfAborted();
     if (serve) {
-      const shutdown = waitForShutdown();
       console.log(
         JSON.stringify({
           url: `https://${loopback}:${port}/`,
@@ -360,10 +362,15 @@ async function main() {
           certificate: certFile,
         }),
       );
-      await shutdown;
+      await waitForShutdown(signal);
       return;
     }
-    active = await prepare(priorDir, path.join(temporary, "prior"), children);
+    active = await prepare(
+      priorDir,
+      path.join(temporary, "prior"),
+      children,
+      signal,
+    );
     console.log(
       JSON.stringify({
         role: "prior",
@@ -383,7 +390,17 @@ async function main() {
   }
 }
 
-main().catch((error) => {
+const shutdown = new AbortController();
+const stop = () => shutdown.abort();
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);
+try {
+  await main(shutdown.signal);
+} catch (error) {
   console.error(error.message);
-  process.exitCode = 1;
-});
+  process.exitCode =
+    shutdown.signal.aborted && error.name === "AbortError" ? 130 : 1;
+} finally {
+  process.removeListener("SIGINT", stop);
+  process.removeListener("SIGTERM", stop);
+}
