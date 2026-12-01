@@ -102,7 +102,7 @@ $candidateDigest = Read-Host 'manifestSha256'
 node --env-file=.env scripts/artifact/local-stage.mjs --serve $candidateDir $candidateSha $candidateDigest
 ```
 
-Для проверки каталога запустите Docker Desktop, убедитесь, что локально доступен образ `postgres:17.12-bookworm`, и используйте:
+Для проверки каталога запустите Docker Desktop, проверьте `docker version` в этом терминале и наличие локального образа `postgres:17.12-bookworm`. Если Docker Desktop установлен, но команда не найдена, откройте новый терминал после перезапуска WebStorm. Затем выполните:
 
 ```powershell
 node --env-file=.env scripts/artifact/local-stage.mjs --database --serve $candidateDir $candidateSha $candidateDigest
