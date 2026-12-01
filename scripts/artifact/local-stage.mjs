@@ -332,8 +332,21 @@ async function main(signal) {
       readFile(keyFile),
       readFile(certFile),
     ]);
-    const username = "demo";
-    const password = randomBytes(24).toString("hex");
+    const configuredUser = serve ? process.env.LOCAL_STAGE_USERNAME : undefined;
+    const configuredPassword = serve
+      ? process.env.LOCAL_STAGE_PASSWORD
+      : undefined;
+    if (
+      (configuredUser !== undefined || configuredPassword !== undefined) &&
+      (!/^[a-zA-Z0-9_-]+$/.test(configuredUser ?? "") ||
+        !/^[\x21-\x7e]{24,128}$/.test(configuredPassword ?? ""))
+    ) {
+      throw new Error(
+        "Set both LOCAL_STAGE_USERNAME and a valid LOCAL_STAGE_PASSWORD",
+      );
+    }
+    const username = configuredUser ?? "demo";
+    const password = configuredPassword ?? randomBytes(24).toString("hex");
     const authorization = Buffer.from(
       "Basic " + Buffer.from(`${username}:${password}`).toString("base64"),
     );
@@ -358,7 +371,7 @@ async function main(signal) {
         JSON.stringify({
           url: `https://${loopback}:${port}/`,
           username,
-          password,
+          ...(configuredPassword === undefined ? { password } : {}),
           certificate: certFile,
         }),
       );
