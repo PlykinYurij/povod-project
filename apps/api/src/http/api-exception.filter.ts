@@ -33,11 +33,15 @@ export class ApiExceptionFilter implements ExceptionFilter {
             code: "SERVICE_UNAVAILABLE",
             message: "Сервис временно недоступен",
           });
+    const requestId = randomUUID();
+    if (status >= 500) {
+      console.error(JSON.stringify({ event: "http_error", status, requestId }));
+    }
     response.setHeader("Cache-Control", "no-store");
     response.status(status).json({
       error: {
         ...(typeof details === "object" ? details : {}),
-        requestId: randomUUID(),
+        requestId,
       },
     });
   }
