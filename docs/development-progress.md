@@ -127,3 +127,9 @@ Chrome подтвердил 360 и 1280 px, перенос длинной под
 ## E4-03
 
 Ветка `task/e4-03-expiration`. В `76bb7d7` добавлен отдельный воркер мягкого удаления. Независимое ревью подтвердило повторную проверку дедлайна под блокировкой проекта и сохранение данных на паузе. На `745d216`, с интегрированным возобновлением, прошли typecheck, сборка, 14 тестов публикации на чистой PostgreSQL 17.12 и запуск воркера с начальным проходом. Физическая очистка и восстановление остаются в Q-19. [Запуск](operations/release-plan.md)
+
+## WEB-LANDING
+
+- `task/web-landing-redesign`, implementation `63bbc8a`. Desktop/mobile design in [landing-redesign](design/landing-redesign.md). The localized first screen uses the existing catalog, consultation and account routes. Drink selection is pending separate product work; the landing describes RSVP confirmation.
+- Independent code review found no blockers. TypeScript and `git diff --check` passed. The task branch is published. Browser QA and integration results are tracked against the implementation SHA.
+- QA на `63bbc8a` подтвердил HTTP 200 главной на RU/EN, рабочие адреса навигации в HTML и HTTP 200 для WebP. Edge не открыл порт автоматизации, поэтому адаптивность и клавиатура остаются условиями приёмки. Интеграция в `mvp` отложена до их проверки.
