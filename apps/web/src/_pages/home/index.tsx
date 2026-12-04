@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { ACCOUNT_ROUTE } from "@shared/config/auth-navigation";
@@ -5,30 +6,50 @@ import styles from "./home.module.css";
 
 export async function HomePage() {
   const t = await getTranslations("Home");
+
   return (
-    <main className={styles.page}>
-      <section className={styles.intro} aria-labelledby="page-title">
-        <p className={styles.eyebrow}>{t("eyebrow")}</p>
-        <h1 id="page-title" className={styles.title}>
-          {t("title")}
-        </h1>
-        <p className={styles.description}>{t("description")}</p>
-        <p className={styles.detail}>{t("detail")}</p>
-        <div className={styles.actions}>
-          <Link href={ACCOUNT_ROUTE} className={styles.action}>
-            {t("action")}
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <div className={styles.headerInner}>
+          <Link href="/" className={styles.wordmark}>
+            {t("brand")}
           </Link>
-          <p className={styles.hint}>{t("hint")}</p>
+          <nav aria-label={t("navigation")} className={styles.navigation}>
+            <Link href="/templates">{t("templates")}</Link>
+            <span className={styles.upcoming}>{t("howToOrder")}</span>
+            <span className={styles.upcoming}>{t("faq")}</span>
+          </nav>
+          <div className={styles.headerActions}>
+            <Link href={ACCOUNT_ROUTE}>{t("account")}</Link>
+            <Link href="/request-help" className={styles.consultation}>
+              {t("consultation")}
+            </Link>
+          </div>
         </div>
-        <p className={styles.notice}>{t("notice")}</p>
-        <p className={styles.hint}>
-          <Link href="/templates">{t("templateDemo")}</Link>
-        </p>
-        <p className={styles.hint}>
-          <Link href="/request-help">{t("requestHelp")}</Link>
-        </p>
-      </section>
-      <footer className={styles.footer}>{t("footer")}</footer>
-    </main>
+      </header>
+
+      <main className={styles.hero}>
+        <div className={styles.copy}>
+          <h1 className={styles.title}>
+            {t("title")}
+            <span>{t("titleDetail")}</span>
+          </h1>
+          <p className={styles.description}>{t("description")}</p>
+          <Link href="/templates" className={styles.primary}>
+            {t("action")} <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+        <div className={styles.artwork}>
+          <Image
+            src="/landing/hero.webp"
+            alt={t("imageAlt")}
+            fill
+            preload
+            sizes="(max-width: 46rem) 90vw, (max-width: 81rem) 40vw, 32rem"
+            className={styles.image}
+          />
+        </div>
+      </main>
+    </div>
   );
 }

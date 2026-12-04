@@ -479,16 +479,18 @@
     "greeting": "Hello, {name}!"
   },
   "Home": {
-    "requestHelp": "Need help making an invitation?",
-    "templateDemo": "Browse templates",
-    "eyebrow": "For your special occasions",
-    "title": "Повод",
-    "description": "Invitations that start a celebration.",
-    "detail": "Turn the story of your occasion into an invitation website for your favourite people.",
-    "notice": "Choose a template to create a draft, or ask for help making an invitation.",
-    "action": "Go to your account",
-    "hint": "If you are not signed in, we will open sign-in. You can also create an account or reset your password there.",
-    "footer": "Every great occasion needs a reason."
+    "brand": "Povod",
+    "navigation": "Homepage navigation",
+    "templates": "Templates",
+    "howToOrder": "How to order",
+    "faq": "FAQs",
+    "account": "Account",
+    "consultation": "Consultation",
+    "title": "Online invitations",
+    "titleDetail": "for every celebration",
+    "description": "Invite guests with a single link. They can RSVP in one click.",
+    "action": "Choose a template",
+    "imageAlt": "An example online invitation on a phone screen"
   },
   "Identity": {
     "registrationTitle": "Create an account",
