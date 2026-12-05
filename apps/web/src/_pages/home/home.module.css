@@ -74,10 +74,6 @@
   text-underline-offset: 0.22em;
 }
 
-.upcoming {
-  color: var(--landing-muted);
-}
-
 .headerActions .consultation {
   border: 1px solid var(--landing-line);
   border-radius: 999px;
@@ -202,10 +198,6 @@
   border: 1px solid var(--landing-line);
   border-radius: 0.75rem;
   background: var(--landing-background);
-}
-
-.mobileNavigation .upcoming {
-  padding-block: 0.625rem;
 }
 
 @media (max-width: 54rem) {

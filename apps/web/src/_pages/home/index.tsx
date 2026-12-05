@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { HowItWorks } from "./how-it-works";
 import { LandingCategories } from "./landing-categories";
+import { LandingFaq } from "./landing-faq";
 import styles from "./home.module.css";
 
 export async function HomePage() {
@@ -12,7 +13,7 @@ export async function HomePage() {
     <>
       <Link href="/templates">{t("templates")}</Link>
       <Link href="#how-it-works">{t("howToOrder")}</Link>
-      <span className={styles.upcoming}>{t("faq")}</span>
+      <Link href="#faq">{t("faq")}</Link>
     </>
   );
 
@@ -76,6 +77,7 @@ export async function HomePage() {
         </section>
         <HowItWorks />
         <LandingCategories />
+        <LandingFaq />
       </main>
     </div>
   );
