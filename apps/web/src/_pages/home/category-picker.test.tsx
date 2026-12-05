@@ -2,10 +2,12 @@
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { templateCatalogFixture } from "@shared/lib/testing/template-catalog-fixture";
 import { CategoryPicker } from "./category-picker";
 
 describe("CategoryPicker", () => {
-  it("shares the selected category between controls and the catalog link", () => {
+  it("filters template cards through both controls and preserves their actions", () => {
+    const [template] = templateCatalogFixture().items;
     render(
       <CategoryPicker
         categories={[
@@ -13,22 +15,33 @@ describe("CategoryPicker", () => {
           { id: "birthday", title: "Birthday" },
         ]}
         label="Event category"
-        action="Browse templates"
+        templates={[{ ...template!, title: "Quiet Garden" }]}
+        labels={{ view: "View", order: "Order", empty: "No templates" }}
       />,
     );
 
     const select = screen.getByRole<HTMLSelectElement>("combobox");
-    const link = screen.getByRole("link", { name: "Browse templates" });
     expect(select.value).toBe("wedding");
+    expect(
+      screen
+        .getByRole("link", { name: "View: Quiet Garden" })
+        .getAttribute("href"),
+    ).toBe("/templates/quiet-garden");
+    expect(
+      screen
+        .getByRole("link", { name: "Order: Quiet Garden" })
+        .getAttribute("href"),
+    ).toBe("/request-help");
 
     fireEvent.click(screen.getByRole("radio", { name: "Birthday" }));
     expect(select.value).toBe("birthday");
-    expect(link.getAttribute("href")).toBe("/templates?category=birthday");
+    expect(screen.getByRole("status").textContent).toBe("No templates");
+    expect(screen.queryByRole("heading", { name: "Quiet Garden" })).toBeNull();
 
     fireEvent.change(select, { target: { value: "wedding" } });
     expect(
       screen.getByRole<HTMLInputElement>("radio", { name: "Wedding" }).checked,
     ).toBe(true);
-    expect(link.getAttribute("href")).toBe("/templates?category=wedding");
+    expect(screen.getByRole("heading", { name: "Quiet Garden" })).toBeTruthy();
   });
 });

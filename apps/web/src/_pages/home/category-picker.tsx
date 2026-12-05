@@ -1,18 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import { useId, useState } from "react";
-import type { TemplateCategoryDto } from "@shared/api";
+import type { TemplateCategoryDto, TemplateSummaryDto } from "@shared/api";
+import { TemplateShowcase } from "./template-showcase";
 import styles from "./landing-categories.module.css";
 
 export function CategoryPicker({
   categories,
   label,
-  action,
+  templates,
+  labels,
 }: {
   categories: readonly TemplateCategoryDto[];
   label: string;
-  action: string;
+  templates: readonly TemplateSummaryDto[];
+  labels: { view: string; order: string; empty: string };
 }) {
   const id = useId();
   const [selectedId, setSelectedId] = useState(categories[0]?.id ?? "");
@@ -55,16 +57,12 @@ export function CategoryPicker({
           ))}
         </select>
       </div>
-      <Link
-        className={styles.action}
-        href={
-          category
-            ? `/templates?${new URLSearchParams({ category: value })}`
-            : "/templates"
-        }
-      >
-        {action}
-      </Link>
+      <TemplateShowcase
+        templates={templates.filter(
+          (template) => template.categoryId === value,
+        )}
+        labels={labels}
+      />
     </div>
   );
 }

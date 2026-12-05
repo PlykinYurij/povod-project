@@ -482,7 +482,9 @@
     "categories": {
       "title": "Choose your occasion",
       "label": "Event category",
-      "action": "Browse templates in this category",
+      "view": "View",
+      "order": "Order",
+      "emptyCategory": "There are no templates in this category yet.",
       "browse": "Open the catalog",
       "loading": "Loading categories…",
       "empty": "There are no categories yet.",

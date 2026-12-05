@@ -28,7 +28,8 @@ async function CategoryOptions() {
     <CategoryPicker
       categories={state.categories}
       label={t("label")}
-      action={t("action")}
+      templates={state.items}
+      labels={{ view: t("view"), order: t("order"), empty: t("emptyCategory") }}
     />
   );
 }
@@ -37,6 +38,7 @@ export async function LandingCategories() {
   const t = await getTranslations("Home.categories");
   return (
     <section
+      id="categories"
       className={styles.section}
       aria-labelledby="landing-categories-title"
     >
