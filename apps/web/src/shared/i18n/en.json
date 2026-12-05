@@ -479,6 +479,27 @@
     "greeting": "Hello, {name}!"
   },
   "Home": {
+    "howItWorks": {
+      "title": "How it works",
+      "steps": {
+        "create": {
+          "title": "Create an invitation",
+          "description": "Choose a template, add the date and venue, and request publication."
+        },
+        "share": {
+          "title": "Share the link",
+          "description": "Once published, send the invitation link to guests in any messenger."
+        },
+        "respond": {
+          "title": "Guests respond",
+          "description": "Guests confirm attendance using the link."
+        },
+        "manage": {
+          "title": "Get responses",
+          "description": "Track guest responses in your account."
+        }
+      }
+    },
     "brand": "Povod",
     "navigation": "Homepage navigation",
     "templates": "Templates",

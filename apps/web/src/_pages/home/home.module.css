@@ -8,8 +8,7 @@
   --landing-gutter: clamp(1rem, 4vw, 3rem);
   --landing-display-font: Georgia, "Times New Roman", serif;
 
-  display: grid;
-  grid-template-rows: auto 1fr;
+  --landing-header-height: calc(4.25rem + 1px);
   min-block-size: 100svh;
   background: var(--landing-background);
   color: var(--landing-ink);
@@ -86,6 +85,7 @@
 }
 
 .hero {
+  min-block-size: calc(100svh - var(--landing-header-height));
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   align-items: center;
@@ -209,6 +209,10 @@
 }
 
 @media (max-width: 54rem) {
+  .page {
+    --landing-header-height: calc(3.75rem + 1px);
+  }
+
   .headerInner,
   .headerActions {
     flex-wrap: nowrap;
