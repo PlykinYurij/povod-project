@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { HowItWorks } from "./how-it-works";
+import { LandingCategories } from "./landing-categories";
 import styles from "./home.module.css";
 
 export async function HomePage() {
@@ -74,6 +75,7 @@ export async function HomePage() {
           </div>
         </section>
         <HowItWorks />
+        <LandingCategories />
       </main>
     </div>
   );

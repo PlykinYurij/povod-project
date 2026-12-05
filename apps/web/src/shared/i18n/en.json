@@ -479,6 +479,15 @@
     "greeting": "Hello, {name}!"
   },
   "Home": {
+    "categories": {
+      "title": "Choose your occasion",
+      "label": "Event category",
+      "action": "Browse templates in this category",
+      "browse": "Open the catalog",
+      "loading": "Loading categories…",
+      "empty": "There are no categories yet.",
+      "unavailable": "Categories are currently unavailable."
+    },
     "howItWorks": {
       "title": "How it works",
       "steps": {
