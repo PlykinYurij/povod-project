@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { UnpublishProjectAction } from "@features/unpublish-project";
 import { useGetAdminAccess, useGetProjects } from "@shared/api";
 import { Alert, Anchor, Button, Group, Stack, Text, Title } from "@shared/ui";
 import {
@@ -17,6 +18,7 @@ export function AccountProjects() {
   const account = useTranslations("Account");
   const responses = useTranslations("RsvpDashboard");
   const adminAccess = useGetAdminAccess({ query: { retry: false } });
+  const isAdmin = adminAccess.isSuccess && adminAccess.data.role === "ADMIN";
   const projects = useGetProjects();
 
   return (
@@ -69,12 +71,24 @@ export function AccountProjects() {
                     projectId={project.id}
                     publicationUrl={project.publicationUrl}
                     canPublish={
-                      adminAccess.data?.role === "ADMIN" &&
+                      isAdmin &&
                       project.canEditDraft &&
                       project.firstPublishedAt === null
                     }
                     refresh={() => void projects.refetch()}
                   />
+                  {isAdmin && project.publicationControl && (
+                    <UnpublishProjectAction
+                      projectId={project.id}
+                      projectRevision={
+                        project.publicationControl.projectRevision
+                      }
+                      publicationVersion={
+                        project.publicationControl.publicationVersion
+                      }
+                      refresh={() => projects.refetch({ throwOnError: true })}
+                    />
+                  )}
                   {project.firstPublishedAt !== null && (
                     <Anchor
                       component={Link}

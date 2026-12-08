@@ -41,6 +41,13 @@ export class ProjectIdDto {
   id!: string;
 }
 
+export class ProjectPublicationControlDto {
+  @ApiProperty({ type: Number, minimum: 1 })
+  projectRevision!: number;
+  @ApiProperty({ type: Number, minimum: 1 })
+  publicationVersion!: number;
+}
+
 export class ProjectSummaryDto {
   @ApiProperty({ format: "uuid" }) id!: string;
   @ApiProperty({ example: "wedding-garden-v1" }) templateVersionId!: string;
@@ -50,6 +57,8 @@ export class ProjectSummaryDto {
   firstPublishedAt!: string | null;
   @ApiPropertyOptional({ type: String, format: "uri" })
   publicationUrl?: string;
+  @ApiPropertyOptional({ type: ProjectPublicationControlDto })
+  publicationControl?: ProjectPublicationControlDto;
   @ApiProperty({ format: "date-time" }) createdAt!: string;
   @ApiProperty({ format: "date-time" }) updatedAt!: string;
   @ApiProperty({

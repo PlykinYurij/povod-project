@@ -221,11 +221,46 @@ test("direct publishing is limited to the admin's own draft and replays its orig
   expect(await repeated.json()).toEqual(expected);
   const list = await fetch(`${origin}/api/v1/projects`, { headers: owner.headers });
   expect(list.status).toBe(200);
+  const control = {
+    projectRevision: project!.revision,
+    publicationVersion: publication.version,
+  };
   expect(await list.json()).toMatchObject({
     items: expect.arrayContaining([
-      expect.objectContaining({ id: project!.id, publicationUrl: expected.url }),
+      expect.objectContaining({
+        id: project!.id,
+        publicationUrl: expected.url,
+        publicationControl: control,
+      }),
     ]),
   });
+  const summary = async () => {
+    const response = await fetch(`${origin}/api/v1/projects`, { headers: owner.headers });
+    expect(response.status).toBe(200);
+    const { items } = (await response.json()) as import("../projects/project.dto.js").ProjectListDto;
+    return items.find(({ id }) => id === project!.id);
+  };
+  await db.user.update({ where: { id: owner.id }, data: { role: "USER" } });
+  expect(await summary()).not.toHaveProperty("publicationControl");
+  await db.user.update({ where: { id: owner.id }, data: { role: "ADMIN" } });
+  const removed = await fetch(`${origin}/api/v1/admin/projects/${project!.id}/unpublish`, {
+    method: "POST",
+    headers: {
+      ...owner.headers,
+      Origin: TEST_ORIGIN,
+      "Idempotency-Key": randomUUID(),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      expectedProjectRevision: control.projectRevision,
+      expectedPublicationVersion: control.publicationVersion,
+      mode: "PAUSE_PERIOD",
+      reason: "Synthetic test",
+    }),
+  });
+  expect(removed.status).toBe(200);
+  expect(await summary()).toMatchObject({ canEditDraft: true });
+  expect(await summary()).not.toHaveProperty("publicationControl");
 });
 
 test("expiry tombstones only expired running projects and skips locked projects", async () => {

@@ -15,9 +15,11 @@ export type ProjectWithPublication = Project & {
 
 export function projectSummary(
   project: ProjectWithPublication,
+  adminOwner = false,
 ): ProjectSummaryDto {
   const now = new Date();
   const url = visiblePublicationUrl(project.publication, now);
+  const publication = project.publication;
   return {
     id: project.id,
     templateVersionId: project.templateVersionId,
@@ -28,6 +30,17 @@ export function projectSummary(
     updatedAt: project.updatedAt.toISOString(),
     canEditDraft: canEditProject(project, now),
     ...(url ? { publicationUrl: url } : {}),
+    ...(adminOwner &&
+    publication &&
+    publication.version < 2_147_483_647 &&
+    publicationStatus(publication, now) === "PUBLISHED"
+      ? {
+          publicationControl: {
+            projectRevision: project.revision,
+            publicationVersion: publication.version,
+          },
+        }
+      : {}),
   };
 }
 

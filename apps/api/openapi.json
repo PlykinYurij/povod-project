@@ -4399,7 +4399,7 @@
   "info": {
     "title": "Повод API",
     "description": "",
-    "version": "0.31.0",
+    "version": "0.32.0",
     "contact": {}
   },
   "tags": [],
@@ -5111,6 +5111,23 @@
           "items"
         ]
       },
+      "ProjectPublicationControlDto": {
+        "type": "object",
+        "properties": {
+          "projectRevision": {
+            "type": "number",
+            "minimum": 1
+          },
+          "publicationVersion": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "projectRevision",
+          "publicationVersion"
+        ]
+      },
       "ProjectSummaryDto": {
         "type": "object",
         "properties": {
@@ -5138,6 +5155,9 @@
           "publicationUrl": {
             "type": "string",
             "format": "uri"
+          },
+          "publicationControl": {
+            "$ref": "#/components/schemas/ProjectPublicationControlDto"
           },
           "createdAt": {
             "type": "string",
@@ -5935,6 +5955,9 @@
           "publicationUrl": {
             "type": "string",
             "format": "uri"
+          },
+          "publicationControl": {
+            "$ref": "#/components/schemas/ProjectPublicationControlDto"
           },
           "createdAt": {
             "type": "string",
