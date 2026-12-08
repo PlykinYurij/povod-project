@@ -86,18 +86,6 @@
   flex-shrink: 0;
 }
 
-.navigation {
-  position: fixed;
-  right: .65rem;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 2;
-  display: grid;
-}
-.navigation a { display: grid; width: 2rem; height: 1.75rem; place-items: center; border-radius: 50%; }
-.navigation a::before { content: ""; width: .43rem; aspect-ratio: 1; border-radius: 50%; background: var(--rose); opacity: .65; }
-.navigation a:is(:hover, :focus-visible)::before { opacity: 1; }
-
 .greeting, .details, .program, .gifts, .reply, .footer {
   padding: clamp(3.75rem, 7vw, 5.625rem) 1.25rem;
   text-align: center;
@@ -211,7 +199,6 @@
 .footer .script { color: var(--dark); margin: 1rem auto 1.5rem; max-width: 55rem; }
 
 @media (max-width: 768px) {
-  .navigation { display: none; }
   .cards { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .card { min-height: auto; }
 }

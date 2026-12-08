@@ -58,23 +58,8 @@ export function RomanticInvitation({
     { title: copy.transfer, body: transfer },
   ].filter((detail) => detail.body || detail.date);
   const program = schedule.filter(({ time, description }) => time || description);
-  const links = [
-    ["cover", copy.cover],
-    ...(greeting || message ? [["greeting", copy.greeting]] : []),
-    ...(details.length ? [["details", copy.details]] : []),
-    ...(program.length ? [["schedule", copy.schedule]] : []),
-    ...(gifts ? [["gifts", copy.gifts]] : []),
-    ...(reply ? [["reply", copy.reply]] : []),
-    ["signoff", copy.signoff],
-  ];
-
   return (
     <article className={styles.page} lang={content.locale}>
-      <nav className={styles.navigation} aria-label={copy.cover}>
-        {links.map(([id, label]) => (
-          <a key={id} href={`#romantic-${id}`} aria-label={label} title={label} />
-        ))}
-      </nav>
       <header id="romantic-cover" className={styles.cover}>
         <div className={styles.corners} aria-hidden="true">
           <span /><span /><span /><span />
