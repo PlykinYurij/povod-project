@@ -1,6 +1,21 @@
 import type { ProjectDto } from "@shared/api";
 
 export function isGardenComplete({ content, title }: ProjectDto): boolean {
+  if ("letter_1" in content)
+    return (
+      [
+        title,
+        content.name_1,
+        content.name_2,
+        content.date,
+        content.guestArrivalTime,
+        content.venue,
+      ].every((value) => value.trim() !== "") &&
+      content.program.every(
+        ({ enabled, time, title: stageTitle }) =>
+          !enabled || (time.trim() !== "" && stageTitle.trim() !== ""),
+      )
+    );
   if ("celebrant" in content)
     return [
       title,

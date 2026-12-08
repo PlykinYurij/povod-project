@@ -31,7 +31,9 @@ export class ProjectsService {
     const projects = await this.database.getClient().project.findMany({
       where: { ownerId, deletedAt: null },
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-      include: { publication: { select: publicationLifecycleFields } },
+      include: {
+        publication: { select: { ...publicationLifecycleFields, slug: true } },
+      },
     });
     return { items: projects.map(projectSummary) };
   }

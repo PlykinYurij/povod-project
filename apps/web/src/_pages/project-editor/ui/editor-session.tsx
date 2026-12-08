@@ -12,6 +12,7 @@ import {
   ConfettiEditor,
   AnniversaryEditor,
   GardenEditor,
+  OliveLetterEditor,
   TogetherEditor,
 } from "@features/edit-garden-draft";
 
@@ -55,6 +56,16 @@ function EditorContent({ projectId }: { projectId: string }) {
     return <SessionFailure retry={() => void project.refetch()} />;
   }
   if (!project.data.canEditDraft) return <Alert>{t("locked")}</Alert>;
+  if (
+    project.data.templateVersionId === "olive-letter-v1" &&
+    "letter_1" in project.data.content
+  )
+    return (
+      <OliveLetterEditor
+        project={project.data}
+        photoSource={{ kind: "owner", id: projectId }}
+      />
+    );
   if (
     project.data.templateVersionId === "birthday-anniversary-v1" &&
     "celebrant" in project.data.content

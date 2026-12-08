@@ -1,12 +1,23 @@
 import type { Project } from "../../database/generated/client";
 import { ApiError } from "../../http/api-error";
-import { canEditProject, type PublicationLifecycle } from "../publication/publication-lifecycle";
+import {
+  canEditProject,
+  publicationStatus,
+  type PublicationLifecycle,
+} from "../publication/publication-lifecycle";
+import { publicationUrl } from "../publication/publication-address";
 import { templateValidators } from "../templates/template-content";
 import { ProjectDto, ProjectSummaryDto } from "./project.dto";
 
-export type ProjectWithPublication = Project & { publication?: PublicationLifecycle | null };
+export type ProjectWithPublication = Project & {
+  publication?: (PublicationLifecycle & { slug?: string }) | null;
+};
 
-export function projectSummary(project: ProjectWithPublication): ProjectSummaryDto {
+export function projectSummary(
+  project: ProjectWithPublication,
+): ProjectSummaryDto {
+  const now = new Date();
+  const url = visiblePublicationUrl(project.publication, now);
   return {
     id: project.id,
     templateVersionId: project.templateVersionId,
@@ -15,8 +26,23 @@ export function projectSummary(project: ProjectWithPublication): ProjectSummaryD
     firstPublishedAt: project.firstPublishedAt?.toISOString() ?? null,
     createdAt: project.createdAt.toISOString(),
     updatedAt: project.updatedAt.toISOString(),
-    canEditDraft: canEditProject(project, new Date()),
+    canEditDraft: canEditProject(project, now),
+    ...(url ? { publicationUrl: url } : {}),
   };
+}
+
+function visiblePublicationUrl(
+  publication: ProjectWithPublication["publication"],
+  now: Date,
+) {
+  if (!publication?.slug || publicationStatus(publication, now) !== "PUBLISHED")
+    return undefined;
+  try {
+    return publicationUrl(publication.slug);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    return undefined;
+  }
 }
 
 export function projectResponse(project: ProjectWithPublication): ProjectDto {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useGetProjects } from "@shared/api";
+import { useGetAdminAccess, useGetProjects } from "@shared/api";
 import { Alert, Anchor, Button, Group, Stack, Text, Title } from "@shared/ui";
 import {
   projectEditorHref,
@@ -10,11 +10,13 @@ import {
   projectResponsesHref,
 } from "@shared/config/project-navigation";
 import styles from "../account.module.css";
+import { AdminPublishAction } from "./admin-publish-action";
 
 export function AccountProjects() {
   const t = useTranslations("Projects");
   const account = useTranslations("Account");
   const responses = useTranslations("RsvpDashboard");
+  const adminAccess = useGetAdminAccess({ query: { retry: false } });
   const projects = useGetProjects();
 
   return (
@@ -63,6 +65,16 @@ export function AccountProjects() {
                   >
                     {t("preview")}
                   </Anchor>
+                  <AdminPublishAction
+                    projectId={project.id}
+                    publicationUrl={project.publicationUrl}
+                    canPublish={
+                      adminAccess.data?.role === "ADMIN" &&
+                      project.canEditDraft &&
+                      project.firstPublishedAt === null
+                    }
+                    refresh={() => void projects.refetch()}
+                  />
                   {project.firstPublishedAt !== null && (
                     <Anchor
                       component={Link}

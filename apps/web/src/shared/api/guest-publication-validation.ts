@@ -135,27 +135,81 @@ function isAnniversaryContent(content: Record<string, unknown>): boolean {
   );
 }
 
+function isOliveLetterContent(content: Record<string, unknown>): boolean {
+  const { photo, palette, program } = content;
+  return (
+    (content.locale === "ru" || content.locale === "en") &&
+    [
+      "letter_1",
+      "letter_2",
+      "name_1",
+      "name_2",
+      "date",
+      "invitation_text",
+      "welcome_text",
+      "greeting",
+      "message",
+      "signOff",
+      "guestArrivalTime",
+      "venue",
+      "mapUrl",
+      "programTitle",
+      "dressTitle",
+      "dressText",
+      "giftsTitle",
+      "giftsText",
+    ].every((key) => typeof content[key] === "string") &&
+    record(photo) &&
+    (photo.mediaId === null || typeof photo.mediaId === "string") &&
+    typeof photo.alt === "string" &&
+    Array.isArray(palette) &&
+    palette.length === 4 &&
+    palette.every(
+      (color) => typeof color === "string" && /^#[\da-f]{6}$/i.test(color),
+    ) &&
+    Array.isArray(program) &&
+    program.length <= 5 &&
+    program.every(
+      (stage) =>
+        record(stage) &&
+        typeof stage.id === "string" &&
+        ["arrival", "ceremony", "photos", "dinner", "dancing"].includes(
+          stage.id,
+        ) &&
+        typeof stage.enabled === "boolean" &&
+        typeof stage.time === "string" &&
+        typeof stage.title === "string" &&
+        typeof stage.description === "string",
+    )
+  );
+}
+
 export function isGuestPublication(value: unknown): boolean {
   if (
     !record(value) ||
     (value.templateVersionId !== "wedding-garden-v1" &&
       value.templateVersionId !== "wedding-together-v1" &&
       value.templateVersionId !== "birthday-confetti-v1" &&
-      value.templateVersionId !== "birthday-anniversary-v1") ||
+      value.templateVersionId !== "birthday-anniversary-v1" &&
+      value.templateVersionId !== "olive-letter-v1") ||
     typeof value.snapshotId !== "string" ||
     !isProjectId(value.snapshotId) ||
     !record(value.content)
   )
     return false;
   if (
-    !record(value.rsvp) ||
-    value.rsvp.formVersionId !== value.snapshotId ||
-    value.rsvp.schema !== "garden-v1" ||
-    value.rsvp.nameMaxLength !== 80 ||
-    value.rsvp.maxCompanions !== 2
+    value.templateVersionId === "olive-letter-v1"
+      ? value.rsvp !== null
+      : !record(value.rsvp) ||
+        value.rsvp.formVersionId !== value.snapshotId ||
+        value.rsvp.schema !== "garden-v1" ||
+        value.rsvp.nameMaxLength !== 80 ||
+        value.rsvp.maxCompanions !== 2
   )
     return false;
   const content = value.content;
+  if ("letter_1" in content && value.templateVersionId !== "olive-letter-v1")
+    return false;
   if (
     "celebrant" in content &&
     value.templateVersionId !== "birthday-anniversary-v1"
@@ -163,13 +217,15 @@ export function isGuestPublication(value: unknown): boolean {
     return false;
   const together = value.templateVersionId === "wedding-together-v1";
   if (
-    value.templateVersionId === "birthday-anniversary-v1"
-      ? !isAnniversaryContent(content) || "heroMediaId" in content
-      : value.templateVersionId === "birthday-confetti-v1"
-        ? !isConfettiContent(content) || "heroMediaId" in content
-        : together
-          ? !isTogetherContent(content) || "heroMediaId" in content
-          : "photo" in content
+    value.templateVersionId === "olive-letter-v1"
+      ? !isOliveLetterContent(content) || "heroMediaId" in content
+      : value.templateVersionId === "birthday-anniversary-v1"
+        ? !isAnniversaryContent(content) || "heroMediaId" in content
+        : value.templateVersionId === "birthday-confetti-v1"
+          ? !isConfettiContent(content) || "heroMediaId" in content
+          : together
+            ? !isTogetherContent(content) || "heroMediaId" in content
+            : "photo" in content
   )
     return false;
   const photoId = record(content.photo)

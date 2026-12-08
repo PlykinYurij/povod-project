@@ -1,0 +1,71 @@
+.section {
+  background: #eae3d7;
+}
+
+.panel {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  inline-size: min(100%, 62rem);
+  min-block-size: clamp(30rem, 60vw, 42rem);
+  margin-inline: auto;
+  padding: clamp(2rem, 7vw, 5rem);
+  color: #fffaf0;
+  background: #414636;
+}
+
+.photo {
+  z-index: -2;
+  object-fit: cover;
+  object-position: 64% center;
+  filter: grayscale(1) sepia(0.16);
+}
+
+.panel::before {
+  position: absolute;
+  pointer-events: none;
+  content: "";
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, #1d211bee, #21251eab 49%, #282b221a);
+}
+
+.copy {
+  max-inline-size: 25rem;
+  overflow-wrap: anywhere;
+}
+
+.copy h2 {
+  margin: 0 0 1.15rem;
+  font:
+    500 clamp(1.25rem, 3vw, 1.9rem) / 1.2 "Olive Cormorant",
+    Georgia,
+    serif;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.message {
+  margin: 0;
+  font:
+    500 0.9rem / 1.75 system-ui,
+    sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: pre-line;
+}
+
+.signature {
+  margin: 1.4rem 0 0;
+  color: #eee5d5;
+  font:
+    400 clamp(1.35rem, 2.8vw, 1.95rem) / 1.2 "Olive Marck",
+    cursive;
+}
+
+@media (max-width: 40rem) {
+  .panel::before {
+    background: linear-gradient(90deg, #1d211bef, #21251eb8);
+  }
+}

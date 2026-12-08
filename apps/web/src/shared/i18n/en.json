@@ -72,6 +72,7 @@
     "expires": "Period ends {date}"
   },
   "AdminPublish": {
+    "activeRequest": "This project already has a request. Open it in the admin queue.",
     "title": "Publish invitation",
     "description": "Guests will see this version. The 90-day period starts immediately and the project is locked for editing.",
     "slug": "Subdomain name",

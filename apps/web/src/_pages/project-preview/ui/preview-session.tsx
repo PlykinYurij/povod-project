@@ -54,7 +54,9 @@ function SavedPreview({ projectId }: { projectId: string }) {
       (saved.templateVersionId === "birthday-confetti-v1" &&
         "celebrantName" in saved.content) ||
       (saved.templateVersionId === "birthday-anniversary-v1" &&
-        "celebrant" in saved.content)
+        "celebrant" in saved.content) ||
+      (saved.templateVersionId === "olive-letter-v1" &&
+        "letter_1" in saved.content)
     )
   )
     return <Alert role="alert">{t("unsupported")}</Alert>;

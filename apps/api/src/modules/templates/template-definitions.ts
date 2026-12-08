@@ -2,6 +2,7 @@ import type { TemplateVersion } from "../../database/generated/client";
 import type { TemplateSummaryDto } from "./template-catalog.dto";
 import { CONFETTI_TEMPLATE_VERSION_ID } from "./confetti/confetti-content.dto";
 import { ANNIVERSARY_TEMPLATE_VERSION_ID } from "./anniversary/anniversary-content.dto";
+import { OLIVE_LETTER_TEMPLATE_VERSION_ID } from "./olive-letter/olive-letter-content.dto";
 
 const palettes = {
   ru: [
@@ -35,7 +36,10 @@ export function registeredTemplate(
         version.rendererKey === "confetti-v1") ||
       (version.id === ANNIVERSARY_TEMPLATE_VERSION_ID &&
         version.templateId === "anniversary" &&
-        version.rendererKey === "anniversary-v1"))
+        version.rendererKey === "anniversary-v1") ||
+      (version.id === OLIVE_LETTER_TEMPLATE_VERSION_ID &&
+        version.templateId === "olive-letter" &&
+        version.rendererKey === "olive-letter-v1"))
   );
 }
 
@@ -46,6 +50,21 @@ export function templateMetadata(
   TemplateSummaryDto,
   "eventType" | "themes" | "blocks" | "demoPath" | "previewImagePath"
 > {
+  if (version === OLIVE_LETTER_TEMPLATE_VERSION_ID) {
+    return {
+      eventType: "wedding",
+      themes: [],
+      blocks: [
+        { id: "cover", required: true },
+        { id: "photo-greeting", required: false },
+        { id: "details", required: true },
+        { id: "program", required: false },
+        { id: "dress-and-gifts", required: false },
+      ],
+      demoPath: "/templates/olive-letter",
+      previewImagePath: "/templates/olive-letter/cover.webp",
+    };
+  }
   if (version === CONFETTI_TEMPLATE_VERSION_ID || version === ANNIVERSARY_TEMPLATE_VERSION_ID) {
     const template = version === ANNIVERSARY_TEMPLATE_VERSION_ID ? "anniversary" : "confetti";
     return {
