@@ -18,7 +18,8 @@ export async function NewProjectPage({
   const template =
     catalog?.kind === "ready"
       ? catalog.items.find(
-          (item) => item.templateVersionId === templateVersionId,
+          (item) =>
+            !item.demoOnly && item.templateVersionId === templateVersionId,
         )
       : undefined;
 

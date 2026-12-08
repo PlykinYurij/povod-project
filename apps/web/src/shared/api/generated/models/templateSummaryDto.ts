@@ -10,6 +10,8 @@ import type { TemplatePriceDto } from './templatePriceDto';
 import type { TemplateSummaryDtoEventType } from './templateSummaryDtoEventType';
 
 export interface TemplateSummaryDto {
+  /** Only a demo is available for this entry */
+  demoOnly?: boolean;
   templateId: string;
   categoryId: string;
   /**

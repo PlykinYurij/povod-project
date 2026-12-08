@@ -126,6 +126,46 @@ function templateIds(items: TemplateCatalogDto["items"]) {
   return items.map(({ templateId }) => templateId).sort();
 }
 
+test("Green Garden draft can be created, saved and reopened by its owner", async () => {
+  const member = await owner();
+  const stranger = await owner();
+  const response = await create(member.cookie, randomUUID(), "green-garden-v1");
+  expect(response.status).toBe(201);
+  const draft = (await response.json()) as ProjectDto;
+  expect(draft.content).toMatchObject({
+    firstName: "",
+    secondName: "",
+    schedule: [],
+    photo: { mediaId: null, alt: "" },
+  });
+  const content = {
+    ...draft.content,
+    firstName: "Артём",
+    secondName: "Полина",
+    date: "2027-08-15",
+    schedule: [{ time: "14:30", description: "Регистрация" }],
+  };
+  const path = `${url}/api/v1/projects/${draft.id}`;
+  const saved = await fetch(`${path}/draft`, {
+    method: "PATCH",
+    headers: {
+      ...(await csrfHeaders(url, member.cookie)),
+      Origin: TEST_ORIGIN,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      expectedRevision: draft.revision,
+      title: draft.title,
+      content,
+    }),
+  });
+  expect(saved.status).toBe(200);
+  const opened = await fetch(path, { headers: { Cookie: member.cookie } });
+  expect(opened.status).toBe(200);
+  expect(await opened.json()).toMatchObject({ content, revision: draft.revision + 1 });
+  expect((await fetch(path, { headers: { Cookie: stranger.cookie } })).status).toBe(404);
+});
+
 test("categories are localized and filtering returns only the selected designs", async () => {
   const ru = await catalog("?locale=ru&category=wedding");
   const en = await catalog("?category=wedding&locale=en");
@@ -136,6 +176,7 @@ test("categories are localized and filtering returns only the selected designs",
     en.categories.find((category) => category.id === "wedding")?.title,
   ).toBe("Wedding");
   expect(templateIds(ru.items)).toEqual([
+    "green-garden",
     "olive-letter",
     "quiet-garden",
     "vdvoem",
@@ -206,7 +247,7 @@ test.each(["template", "version", "category"])(
         data: { active: false },
       });
     expect(templateIds((await catalog()).items)).toEqual(
-      hidden === "category" ? ["anniversary", "confetti"] : ["anniversary", "confetti", "olive-letter", "vdvoem"],
+      hidden === "category" ? ["anniversary", "confetti"] : ["anniversary", "confetti", "green-garden", "olive-letter", "vdvoem"],
     );
     expect((await create(user.cookie)).status).toBe(404);
     const replay = await create(user.cookie, key);
@@ -241,6 +282,7 @@ test("a DB row cannot enable an unknown renderer or schema", async () => {
   expect(templateIds((await catalog()).items)).toEqual([
     "anniversary",
     "confetti",
+    "green-garden",
     "olive-letter",
     "vdvoem",
   ]);

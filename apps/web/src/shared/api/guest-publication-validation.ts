@@ -191,7 +191,8 @@ export function isGuestPublication(value: unknown): boolean {
       value.templateVersionId !== "wedding-together-v1" &&
       value.templateVersionId !== "birthday-confetti-v1" &&
       value.templateVersionId !== "birthday-anniversary-v1" &&
-      value.templateVersionId !== "olive-letter-v1") ||
+      value.templateVersionId !== "olive-letter-v1" &&
+      value.templateVersionId !== "green-garden-v1") ||
     typeof value.snapshotId !== "string" ||
     !isProjectId(value.snapshotId) ||
     !record(value.content)
@@ -208,6 +209,8 @@ export function isGuestPublication(value: unknown): boolean {
   )
     return false;
   const content = value.content;
+  const greenGarden = value.templateVersionId === "green-garden-v1";
+  if (greenGarden !== "schedule" in content) return false;
   if ("letter_1" in content && value.templateVersionId !== "olive-letter-v1")
     return false;
   if (
@@ -217,15 +220,17 @@ export function isGuestPublication(value: unknown): boolean {
     return false;
   const together = value.templateVersionId === "wedding-together-v1";
   if (
-    value.templateVersionId === "olive-letter-v1"
-      ? !isOliveLetterContent(content) || "heroMediaId" in content
-      : value.templateVersionId === "birthday-anniversary-v1"
-        ? !isAnniversaryContent(content) || "heroMediaId" in content
-        : value.templateVersionId === "birthday-confetti-v1"
-          ? !isConfettiContent(content) || "heroMediaId" in content
-          : together
-            ? !isTogetherContent(content) || "heroMediaId" in content
-            : "photo" in content
+    greenGarden
+      ? !isGreenGardenContent(content) || "heroMediaId" in content
+      : value.templateVersionId === "olive-letter-v1"
+        ? !isOliveLetterContent(content) || "heroMediaId" in content
+        : value.templateVersionId === "birthday-anniversary-v1"
+          ? !isAnniversaryContent(content) || "heroMediaId" in content
+          : value.templateVersionId === "birthday-confetti-v1"
+            ? !isConfettiContent(content) || "heroMediaId" in content
+            : together
+              ? !isTogetherContent(content) || "heroMediaId" in content
+              : "photo" in content
   )
     return false;
   const photoId = record(content.photo)
@@ -237,6 +242,28 @@ export function isGuestPublication(value: unknown): boolean {
     validDimension(value.cover.width) &&
     validDimension(value.cover.height) &&
     photoId === value.snapshotId
+  );
+}
+
+function isGreenGardenContent(content: Record<string, unknown>): boolean {
+  return (
+    (content.locale === "ru" || content.locale === "en") &&
+    hasText(content, [
+      "firstName",
+      "secondName",
+      "date",
+      "greeting",
+      "message",
+      "dressText",
+      "gifts",
+    ]) &&
+    hasText(content.photo, ["alt"]) &&
+    Array.isArray(content.palette) &&
+    content.palette.every(
+      (color) => typeof color === "string" && /^#[\da-f]{6}$/i.test(color),
+    ) &&
+    Array.isArray(content.schedule) &&
+    content.schedule.every((item) => hasText(item, ["time", "description"]))
   );
 }
 

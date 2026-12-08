@@ -14,4 +14,5 @@ export const GuestPublicationDtoTemplateVersionId = {
   'birthday-confetti-v1': 'birthday-confetti-v1',
   'birthday-anniversary-v1': 'birthday-anniversary-v1',
   'olive-letter-v1': 'olive-letter-v1',
+  'green-garden-v1': 'green-garden-v1',
 } as const;

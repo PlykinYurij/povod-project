@@ -49,7 +49,7 @@ export function RequestPublication({
         )}
       {lifecycle.status === "PUBLISHED" && (
         <>
-          {receipt && <PublishedLink receipt={receipt} />}
+          {receipt && <PublishedLink publicationUrl={receipt.url} />}
           <UnpublishProjectAction
             key={`${project.id}:${project.revision}:${lifecycle.publicationVersion}`}
             projectId={project.id}

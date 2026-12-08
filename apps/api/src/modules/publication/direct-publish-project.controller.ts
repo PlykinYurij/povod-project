@@ -14,10 +14,11 @@ import {
   ApiHeader,
   ApiOperation,
   ApiProperty,
+  ApiPropertyOptional,
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { IsInt, Max, Min } from "class-validator";
+import { IsInt, Matches, Max, Min, ValidateIf } from "class-validator";
 import { ApiErrorDto } from "../../http/api-error";
 import { JsonOriginGuard } from "../../http/json-origin.guard";
 import { rejectUnknownQuery } from "../../http/request-contract";
@@ -30,8 +31,19 @@ import {
 } from "../identity/session.guard";
 import { ProjectIdDto } from "../projects/project.dto";
 import { PublishRequestService } from "./publish-request.service";
+import { PUBLICATION_SLUG } from "./publication-address";
 
 class DirectPublishProjectDto {
+  @ApiPropertyOptional({
+    type: String,
+    minLength: 3,
+    maxLength: 63,
+    pattern: PUBLICATION_SLUG.source,
+  })
+  @ValidateIf((_input, value) => value !== undefined)
+  @Matches(PUBLICATION_SLUG)
+  slug?: string;
+
   @ApiProperty({ minimum: 1, maximum: 2147483647 })
   @IsInt()
   @Min(1)
@@ -74,6 +86,7 @@ export class DirectPublishProjectController {
       requireActor(request).id,
       id,
       input.expectedProjectRevision,
+      input.slug,
     );
   }
 }

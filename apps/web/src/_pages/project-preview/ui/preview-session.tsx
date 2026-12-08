@@ -8,6 +8,7 @@ import {
   usePrivateSession,
 } from "@entities/identity";
 import { PrivateGardenPreview } from "@widgets/private-garden-preview";
+import { greenGardenMissingFields } from "@entities/invitation/green-garden-required";
 import { PublicationRequestPanel } from "@features/request-service";
 import { ApiRequestError, useGetProject } from "@shared/api";
 import { projectEditorHref } from "@shared/config/project-navigation";
@@ -55,6 +56,8 @@ function SavedPreview({ projectId }: { projectId: string }) {
         "celebrantName" in saved.content) ||
       (saved.templateVersionId === "birthday-anniversary-v1" &&
         "celebrant" in saved.content) ||
+      (saved.templateVersionId === "green-garden-v1" &&
+        "schedule" in saved.content) ||
       (saved.templateVersionId === "olive-letter-v1" &&
         "letter_1" in saved.content)
     )
@@ -62,6 +65,14 @@ function SavedPreview({ projectId }: { projectId: string }) {
     return <Alert role="alert">{t("unsupported")}</Alert>;
   const canRequestFirstPublication =
     saved.canEditDraft && saved.firstPublishedAt === null;
+  const missing =
+    "schedule" in saved.content
+      ? greenGardenMissingFields(
+          saved.title,
+          saved.content,
+          saved.content.locale,
+        )
+      : [];
 
   return (
     <Stack gap="lg">
@@ -70,6 +81,13 @@ function SavedPreview({ projectId }: { projectId: string }) {
       <Text>
         {t(isGardenComplete(saved) ? "contentComplete" : "incomplete")}
       </Text>
+      {missing.length > 0 && (
+        <ul>
+          {missing.map((label) => (
+            <li key={label}>{label}</li>
+          ))}
+        </ul>
+      )}
       {saved.canEditDraft && (
         <Anchor component={Link} href={projectEditorHref(projectId)}>
           {t("edit")}

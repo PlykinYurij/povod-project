@@ -26,6 +26,7 @@ import styles from "./garden-editor.module.css";
 
 function uploadError(error: unknown) {
   if (error instanceof ApiRequestError) {
+    if (error.code === "PHOTO_STORAGE_UNAVAILABLE") return "storageUnavailable";
     if (error.status === 413) return "tooLarge";
     if ([415, 422].includes(error.status)) return "invalidPhoto";
     if (error.code === "PHOTO_LIMIT_REACHED") return "photoLimit";

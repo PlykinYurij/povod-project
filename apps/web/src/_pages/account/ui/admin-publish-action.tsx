@@ -1,27 +1,40 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
   ApiRequestError,
   getProject,
   publishAdminProject,
   safePublicationUrl,
 } from "@shared/api";
-import { Alert, Anchor, Button, Stack, Text } from "@shared/ui";
+import { Alert, Anchor, Button, Stack, Text, TextInput } from "@shared/ui";
+import { PublishedLink } from "@features/publish-request";
+import { projectEditorHref } from "@shared/config/project-navigation";
+import { PUBLICATION_SLUG } from "@shared/config/publication-host";
 
-function openUrl(value: string) {
-  const url = new URL(value);
-  if (
-    process.env.NODE_ENV !== "production" &&
-    typeof window !== "undefined" &&
-    ["127.0.0.1", "localhost"].includes(window.location.hostname) &&
-    url.hostname.endsWith(".invite.localhost")
-  ) {
-    url.protocol = "http:";
-    url.port = window.location.port;
+function publicationFieldLabel(path: string, ru: boolean) {
+  const schedule = /^content\.schedule\.(\d+)\.(time|description)$/.exec(path);
+  if (schedule) {
+    const index = Number(schedule[1]) + 1;
+    const time = schedule[2] === "time";
+    return ru
+      ? `Расписание, пункт ${index} — ${time ? "время" : "описание"}`
+      : `Schedule, entry ${index} — ${time ? "time" : "description"}`;
   }
-  return url.href;
+  switch (path) {
+    case "title":
+      return ru ? "Название проекта" : "Project title";
+    case "content.firstName":
+      return ru ? "Первое имя" : "First name";
+    case "content.secondName":
+      return ru ? "Второе имя" : "Second name";
+    case "content.date":
+      return ru ? "Дата" : "Date";
+    case "content.heroMediaId":
+    case "content.photo.mediaId":
+      return ru ? "Выбранное фото" : "Selected photo";
+  }
 }
 
 export function AdminPublishAction({
@@ -36,20 +49,30 @@ export function AdminPublishAction({
   refresh: () => void;
 }) {
   const t = useTranslations("AdminPublish");
+  const ru = useLocale() === "ru";
   const [busy, setBusy] = useState(false);
   const [receiptUrl, setReceiptUrl] = useState<string>();
   const [error, setError] = useState<string>();
+  const [invalidFields, setInvalidFields] = useState<string[]>([]);
+  const [slug, setSlug] = useState("");
+  const [slugError, setSlugError] = useState<string>();
   const candidate = publicationUrl ?? (canPublish ? receiptUrl : undefined);
-  const url = safePublicationUrl(candidate) ? openUrl(candidate) : undefined;
+  const url = safePublicationUrl(candidate) ? candidate : undefined;
 
   async function publish() {
     if (busy) return;
+    if (!PUBLICATION_SLUG.test(slug)) {
+      setSlugError(t("slugInvalid"));
+      return;
+    }
     setBusy(true);
     setError(undefined);
+    setInvalidFields([]);
     try {
       const { revision } = await getProject(projectId);
       const receipt = await publishAdminProject(projectId, {
         expectedProjectRevision: revision,
+        slug,
       });
       if (!safePublicationUrl(receipt.url)) {
         setError(t("invalidReceipt"));
@@ -60,6 +83,27 @@ export function AdminPublishAction({
     } catch (failure) {
       const code =
         failure instanceof ApiRequestError ? failure.code : undefined;
+      if (code === "SLUG_TAKEN") {
+        setSlugError(t("slugTaken"));
+        return;
+      }
+      if (
+        failure instanceof ApiRequestError &&
+        failure.fields.some(({ path }) => path === "slug")
+      ) {
+        setSlugError(t("slugInvalid"));
+        return;
+      }
+      if (failure instanceof ApiRequestError && code === "VALIDATION_FAILED") {
+        setInvalidFields([
+          ...new Set(
+            failure.fields.flatMap(({ path }) => {
+              const label = publicationFieldLabel(path, ru);
+              return label ? [label] : [];
+            }),
+          ),
+        ]);
+      }
       setError(
         t(
           code === "VALIDATION_FAILED"
@@ -83,28 +127,56 @@ export function AdminPublishAction({
   return (
     <Stack gap="xs">
       {canPublish && !url && (
-        <Button
-          variant="light"
-          size="xs"
-          loading={busy}
-          onClick={() => void publish()}
-        >
-          {t("submit")}
-        </Button>
+        <>
+          <TextInput
+            label={t("slug")}
+            description={t("slugHint")}
+          placeholder="green-garden"
+            value={slug}
+            error={slugError}
+            maxLength={63}
+            autoCapitalize="off"
+            spellCheck={false}
+            disabled={busy}
+            onChange={(event) => {
+              setSlug(event.currentTarget.value);
+              setSlugError(undefined);
+            }}
+          />
+          <Button
+            variant="light"
+            size="xs"
+            loading={busy}
+            onClick={() => void publish()}
+          >
+            {t("submit")}
+          </Button>
+        </>
       )}
       {error && (
         <Alert role="alert" color="red">
-          {error}
+          {invalidFields.length === 0 ? (
+            error
+          ) : (
+            <>
+              <Text>
+                {ru
+                  ? "Для публикации проверьте"
+                  : "Check these fields before publishing"}
+              </Text>
+              <ul>
+                {invalidFields.map((label) => (
+                  <li key={label}>{label}</li>
+                ))}
+              </ul>
+              <Anchor href={projectEditorHref(projectId)}>
+                {ru ? "Открыть редактор" : "Open editor"}
+              </Anchor>
+            </>
+          )}
         </Alert>
       )}
-      {url && (
-        <Stack role="status" gap="xs">
-          <Text>{t("published")}</Text>
-          <Anchor href={url} target="_blank" rel="noopener noreferrer">
-            {t("open")}
-          </Anchor>
-        </Stack>
-      )}
+      {url && <PublishedLink publicationUrl={url} />}
     </Stack>
   );
 }

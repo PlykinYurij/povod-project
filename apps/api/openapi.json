@@ -5011,6 +5011,10 @@
       "TemplateSummaryDto": {
         "type": "object",
         "properties": {
+          "demoOnly": {
+            "type": "boolean",
+            "description": "Only a demo is available for this entry"
+          },
           "templateId": {
             "type": "string",
             "example": "quiet-garden"
@@ -5157,6 +5161,9 @@
             "format": "uri"
           },
           "publicationControl": {
+            "$ref": "#/components/schemas/ProjectPublicationControlDto"
+          },
+          "publicationResumeControl": {
             "$ref": "#/components/schemas/ProjectPublicationControlDto"
           },
           "createdAt": {
@@ -5928,6 +5935,93 @@
           "photo"
         ]
       },
+      "GreenGardenScheduleDto": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "time",
+          "description"
+        ]
+      },
+      "GreenGardenContentDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ru",
+              "en"
+            ]
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "secondName": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "greeting": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "schedule": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GreenGardenScheduleDto"
+            }
+          },
+          "dressText": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "palette": {
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gifts": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "photo": {
+            "$ref": "#/components/schemas/AnniversaryPhotoDto"
+          }
+        },
+        "required": [
+          "locale",
+          "firstName",
+          "secondName",
+          "date",
+          "greeting",
+          "message",
+          "schedule",
+          "dressText",
+          "palette",
+          "gifts",
+          "photo"
+        ]
+      },
       "ProjectDto": {
         "type": "object",
         "properties": {
@@ -5959,6 +6053,9 @@
           "publicationControl": {
             "$ref": "#/components/schemas/ProjectPublicationControlDto"
           },
+          "publicationResumeControl": {
+            "$ref": "#/components/schemas/ProjectPublicationControlDto"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -5987,6 +6084,9 @@
               },
               {
                 "$ref": "#/components/schemas/OliveLetterContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/GreenGardenContentDto"
               }
             ]
           }
@@ -6026,6 +6126,9 @@
               },
               {
                 "$ref": "#/components/schemas/OliveLetterContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/GreenGardenContentDto"
               }
             ]
           },
@@ -6922,7 +7025,8 @@
               "wedding-together-v1",
               "birthday-confetti-v1",
               "birthday-anniversary-v1",
-              "olive-letter-v1"
+              "olive-letter-v1",
+              "green-garden-v1"
             ]
           },
           "snapshotId": {
@@ -6945,6 +7049,9 @@
               },
               {
                 "$ref": "#/components/schemas/OliveLetterContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/GreenGardenContentDto"
               }
             ]
           },
@@ -7098,6 +7205,12 @@
       "DirectPublishProjectDto": {
         "type": "object",
         "properties": {
+          "slug": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$"
+          },
           "expectedProjectRevision": {
             "type": "number",
             "minimum": 1,

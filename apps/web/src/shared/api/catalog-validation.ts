@@ -55,6 +55,7 @@ export function isTemplateCatalog(value: unknown): value is TemplateCatalogDto {
   const valid = items.every(
     (item) =>
       object(item) &&
+      (item.demoOnly === undefined || typeof item.demoOnly === "boolean") &&
       identifier(item.templateVersionId) &&
       identifier(item.templateId) &&
       identifier(item.categoryId) &&

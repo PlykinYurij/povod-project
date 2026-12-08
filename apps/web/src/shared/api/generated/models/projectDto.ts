@@ -7,6 +7,7 @@
 import type { AnniversaryContentDto } from './anniversaryContentDto';
 import type { ConfettiContentDto } from './confettiContentDto';
 import type { GardenContentDto } from './gardenContentDto';
+import type { GreenGardenContentDto } from './greenGardenContentDto';
 import type { OliveLetterContentDto } from './oliveLetterContentDto';
 import type { ProjectPublicationControlDto } from './projectPublicationControlDto';
 import type { TogetherContentDto } from './togetherContentDto';
@@ -22,9 +23,10 @@ export interface ProjectDto {
   firstPublishedAt: string | null;
   publicationUrl?: string;
   publicationControl?: ProjectPublicationControlDto;
+  publicationResumeControl?: ProjectPublicationControlDto;
   createdAt: string;
   updatedAt: string;
   /** Draft capability only, not permission to publish */
   canEditDraft: boolean;
-  content: GardenContentDto | TogetherContentDto | ConfettiContentDto | AnniversaryContentDto | OliveLetterContentDto;
+  content: GardenContentDto | TogetherContentDto | ConfettiContentDto | AnniversaryContentDto | OliveLetterContentDto | GreenGardenContentDto;
 }

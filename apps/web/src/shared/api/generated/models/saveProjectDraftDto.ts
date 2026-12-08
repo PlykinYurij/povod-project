@@ -7,13 +7,14 @@
 import type { AnniversaryContentDto } from './anniversaryContentDto';
 import type { ConfettiContentDto } from './confettiContentDto';
 import type { GardenContentDto } from './gardenContentDto';
+import type { GreenGardenContentDto } from './greenGardenContentDto';
 import type { OliveLetterContentDto } from './oliveLetterContentDto';
 import type { TogetherContentDto } from './togetherContentDto';
 
 export interface SaveProjectDraftDto {
   /** @maxLength 24 */
   title: string;
-  content: GardenContentDto | TogetherContentDto | ConfettiContentDto | AnniversaryContentDto | OliveLetterContentDto;
+  content: GardenContentDto | TogetherContentDto | ConfettiContentDto | AnniversaryContentDto | OliveLetterContentDto | GreenGardenContentDto;
   /**
      * @minimum 1
      * @maximum 2147483646

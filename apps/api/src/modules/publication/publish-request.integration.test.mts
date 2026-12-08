@@ -28,6 +28,8 @@ const {
 }: typeof import("../templates/garden/garden-template.service.js") = require("../../../dist/modules/templates/garden/garden-template.service.js");
 
 const DOMAIN = "invitations.example.test";
+const { createGreenGardenDraft }: typeof import("../templates/green-garden/green-garden-template.js") =
+  require("../../../dist/modules/templates/green-garden/green-garden-template.js");
 const { PublicationExpiryService }: typeof import("./publication-expiry.service.js") =
   require("../../../dist/modules/publication/publication-expiry.service.js");
 const { DatabaseService }: typeof import("../../database/database.service.js") =
@@ -191,6 +193,44 @@ async function expectError(response: Response, status: number, code: string) {
   return payload.error;
 }
 
+test("publishes Green Garden content and accepts RSVP on the guest address", async () => {
+  const member = await user();
+  const { project, request, input } = await fixture(member.id);
+  const { content, templateVersionId } = createGreenGardenDraft(project!.title);
+  Object.assign(content, {
+    firstName: "Артём",
+    secondName: "Полина",
+    date: "2027-08-15",
+    schedule: [{ time: "14:30", description: "Регистрация" }],
+  });
+  await db.project.update({
+    where: { id: project!.id },
+    data: { templateVersionId, content: JSON.parse(JSON.stringify(content)) },
+  });
+  const published = await publish(request.id, input);
+  expect(published.status).toBe(201);
+  const receipt = (await published.json()) as PublicationReceiptDto;
+  const address = `${origin}/api/v1/public/invitations/by-address/${input.slug}`;
+  const guest = await fetch(address);
+  expect(guest.status).toBe(200);
+  expect(await guest.json()).toMatchObject({
+    templateVersionId,
+    content,
+    rsvp: { formVersionId: receipt.snapshotId, schema: "garden-v1" },
+  });
+  const reply = await fetch(`${address}/rsvp`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Idempotency-Key": randomUUID() },
+    body: JSON.stringify({
+      formVersionId: receipt.snapshotId,
+      name: "Гость",
+      attendance: "yes",
+      companions: 1,
+    }),
+  });
+  expect(reply.status).toBe(201);
+});
+
 test("direct publishing is limited to the admin's own draft and replays its original address", async () => {
   const owner = await user("ADMIN");
   const normalUser = await user();
@@ -261,6 +301,12 @@ test("direct publishing is limited to the admin's own draft and replays its orig
   expect(removed.status).toBe(200);
   expect(await summary()).toMatchObject({ canEditDraft: true });
   expect(await summary()).not.toHaveProperty("publicationControl");
+  expect(await summary()).toMatchObject({
+    publicationResumeControl: {
+      projectRevision: control.projectRevision,
+      publicationVersion: control.publicationVersion + 1,
+    },
+  });
 });
 
 test("expiry tombstones only expired running projects and skips locked projects", async () => {

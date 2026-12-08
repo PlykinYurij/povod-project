@@ -1,6 +1,7 @@
 "use client";
 
 import { OliveLetterInvitation } from "@entities/invitation/olive-letter";
+import { GreenGardenInvitation } from "@entities/invitation/green-garden";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -13,6 +14,7 @@ import {
 import type {
   AnniversaryContentDto,
   OliveLetterContentDto,
+  GreenGardenContentDto,
   ConfettiContentDto,
   TogetherContentDto,
 } from "@shared/api";
@@ -35,7 +37,8 @@ export function PrivateGardenPreview({
     | TogetherContentDto
     | ConfettiContentDto
     | AnniversaryContentDto
-    | OliveLetterContentDto;
+    | OliveLetterContentDto
+    | GreenGardenContentDto;
   rsvp?: ReactNode;
   idPrefix?: string;
 }) {
@@ -63,7 +66,14 @@ export function PrivateGardenPreview({
           </Button>
         </Alert>
       )}
-      {"letter_1" in content ? (
+      {"schedule" in content ? (
+        <GreenGardenInvitation
+          content={content}
+          photoUrl={image.src}
+          rsvp={rsvp}
+          idPrefix={idPrefix}
+        />
+      ) : "letter_1" in content ? (
         <OliveLetterInvitation content={content} photoUrl={image.src} />
       ) : "celebrant" in content ? (
         <AnniversaryInvitation

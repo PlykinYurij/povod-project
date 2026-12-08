@@ -7,6 +7,7 @@
 import type { AnniversaryContentDto } from './anniversaryContentDto';
 import type { ConfettiContentDto } from './confettiContentDto';
 import type { GardenContentDto } from './gardenContentDto';
+import type { GreenGardenContentDto } from './greenGardenContentDto';
 import type { GuestCoverDto } from './guestCoverDto';
 import type { GuestPublicationDtoTemplateVersionId } from './guestPublicationDtoTemplateVersionId';
 import type { OliveLetterContentDto } from './oliveLetterContentDto';
@@ -16,7 +17,7 @@ import type { TogetherContentDto } from './togetherContentDto';
 export interface GuestPublicationDto {
   templateVersionId: GuestPublicationDtoTemplateVersionId;
   snapshotId: string;
-  content: GardenContentDto | TogetherContentDto | ConfettiContentDto | AnniversaryContentDto | OliveLetterContentDto;
+  content: GardenContentDto | TogetherContentDto | ConfettiContentDto | AnniversaryContentDto | OliveLetterContentDto | GreenGardenContentDto;
   /** @nullable */
   cover: GuestCoverDto | null;
   /** @nullable */

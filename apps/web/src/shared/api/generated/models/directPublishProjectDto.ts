@@ -7,6 +7,12 @@
 
 export interface DirectPublishProjectDto {
   /**
+     * @minLength 3
+     * @maxLength 63
+     * @pattern ^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$
+     */
+  slug?: string;
+  /**
      * @minimum 1
      * @maximum 2147483647
      */

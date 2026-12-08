@@ -4,12 +4,16 @@ import { isProjectId } from "@shared/config/project-navigation";
 
 const noStore = "no-store";
 const robots = "noindex, nofollow";
-const oliveLetterAssets = new Set([
+const guestAssets = new Set([
   "/olive-letter/branch.webp",
   "/olive-letter/cormorant.ttf",
   "/olive-letter/details-sprig.webp",
   "/olive-letter/flowering-stem.svg",
   "/olive-letter/marck.ttf",
+  "/green-garden/green-hero.webp",
+  "/green-garden/greatvibes.ttf",
+  "/green-garden/cormorantgaramond.ttf",
+  "/green-garden/raleway.ttf",
 ]);
 
 export function proxy(request: NextRequest) {
@@ -20,7 +24,7 @@ export function proxy(request: NextRequest) {
   if (surface.kind === "guest" && method === "POST" && path === "/rsvp")
     return NextResponse.next();
   if (surface.kind === "guest" && (method === "GET" || method === "HEAD")) {
-    if (path.startsWith("/_next/static/") || oliveLetterAssets.has(path))
+    if (path.startsWith("/_next/static/") || guestAssets.has(path))
       return NextResponse.next();
     if (
       path === "/" ||

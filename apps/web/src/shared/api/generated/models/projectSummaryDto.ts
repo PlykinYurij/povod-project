@@ -17,6 +17,7 @@ export interface ProjectSummaryDto {
   firstPublishedAt: string | null;
   publicationUrl?: string;
   publicationControl?: ProjectPublicationControlDto;
+  publicationResumeControl?: ProjectPublicationControlDto;
   createdAt: string;
   updatedAt: string;
   /** Draft capability only, not permission to publish */

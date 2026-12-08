@@ -3,6 +3,7 @@ import type { TemplateSummaryDto } from "./template-catalog.dto";
 import { CONFETTI_TEMPLATE_VERSION_ID } from "./confetti/confetti-content.dto";
 import { ANNIVERSARY_TEMPLATE_VERSION_ID } from "./anniversary/anniversary-content.dto";
 import { OLIVE_LETTER_TEMPLATE_VERSION_ID } from "./olive-letter/olive-letter-content.dto";
+import { GREEN_GARDEN_VERSION_ID } from "./green-garden/green-garden-template";
 
 const palettes = {
   ru: [
@@ -39,7 +40,10 @@ export function registeredTemplate(
         version.rendererKey === "anniversary-v1") ||
       (version.id === OLIVE_LETTER_TEMPLATE_VERSION_ID &&
         version.templateId === "olive-letter" &&
-        version.rendererKey === "olive-letter-v1"))
+        version.rendererKey === "olive-letter-v1") ||
+      (version.id === GREEN_GARDEN_VERSION_ID &&
+        version.templateId === "green-garden" &&
+        version.rendererKey === "green-garden-v1"))
   );
 }
 
@@ -50,6 +54,22 @@ export function templateMetadata(
   TemplateSummaryDto,
   "eventType" | "themes" | "blocks" | "demoPath" | "previewImagePath"
 > {
+  if (version === GREEN_GARDEN_VERSION_ID) {
+    return {
+      eventType: "wedding",
+      themes: [],
+      blocks: [
+        { id: "cover", required: true },
+        { id: "schedule", required: false },
+        { id: "dress-code", required: false },
+        { id: "gifts", required: false },
+        { id: "rsvp", required: true },
+        { id: "photo", required: false },
+      ],
+      demoPath: "/templates/green-garden",
+      previewImagePath: "/templates/green-garden/cover.webp",
+    };
+  }
   if (version === OLIVE_LETTER_TEMPLATE_VERSION_ID) {
     return {
       eventType: "wedding",

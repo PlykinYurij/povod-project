@@ -59,6 +59,8 @@ export class ProjectSummaryDto {
   publicationUrl?: string;
   @ApiPropertyOptional({ type: ProjectPublicationControlDto })
   publicationControl?: ProjectPublicationControlDto;
+  @ApiPropertyOptional({ type: ProjectPublicationControlDto })
+  publicationResumeControl?: ProjectPublicationControlDto;
   @ApiProperty({ format: "date-time" }) createdAt!: string;
   @ApiProperty({ format: "date-time" }) updatedAt!: string;
   @ApiProperty({

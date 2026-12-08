@@ -1,0 +1,218 @@
+import { randomUUID } from "node:crypto";
+import { createRequire } from "node:module";
+import { expect, test, vi } from "vitest";
+import { verifyDatabaseTarget } from "../../../../../scripts/database-safety.mjs";
+import { csrfHeaders, TEST_ORIGIN } from "../../../tests/auth-client.mjs";
+import type { ProjectDto } from "../projects/project.dto.js";
+import type { GuestPublicationDto } from "../publication/guest-publication.dto.js";
+import type { TemplateCatalogDto } from "./template-catalog.dto.js";
+
+const require = createRequire(import.meta.url);
+const {
+  createApplication,
+}: typeof import("../../create-application.js") = require("../../../dist/create-application.js");
+const {
+  createDatabaseClient,
+}: typeof import("../../database/create-database-client.js") = require("../../../dist/database/create-database-client.js");
+const {
+  SessionService,
+}: typeof import("../identity/session.service.js") = require("../../../dist/modules/identity/session.service.js");
+
+test("Green Garden saves and reopens its fields, publishes and accepts a guest reply", async () => {
+  const url = process.env.POVOD_TEST_DATABASE_URL!;
+  await verifyDatabaseTarget(url, "test", process.env.POVOD_TEST_DATABASE);
+  vi.stubEnv("WEB_ORIGIN", TEST_ORIGIN);
+  vi.stubEnv("PUBLIC_INVITATION_BASE_DOMAIN", "invitations.example.test");
+  vi.stubEnv("RSVP_RATE_SECRET", "ab".repeat(32));
+  const db = createDatabaseClient(url);
+  const app = await createApplication();
+  const users: string[] = [];
+  let projectId: string | undefined;
+  let assistedProjectId: string | undefined;
+  let requestId: string | undefined;
+  try {
+    await app.listen(0, "127.0.0.1");
+    const origin = await app.getUrl();
+    async function session(role: "USER" | "ADMIN") {
+      const { id } = await db.user.create({
+        data: {
+          email: `${randomUUID()}@example.test`,
+          passwordHash: "synthetic-unused",
+          role,
+        },
+      });
+      users.push(id);
+      const token = await db.$transaction((tx) =>
+        app.get(SessionService).create(tx, id),
+      );
+      return csrfHeaders(origin, `povod-session=${token}`);
+    }
+    const owner = await session("ADMIN");
+    const stranger = await session("USER");
+    function write(
+      path: string,
+      method: string,
+      body: unknown,
+      headers: Record<string, string> = owner,
+    ) {
+      return fetch(origin + path, {
+        method,
+        headers: {
+          ...headers,
+          Origin: TEST_ORIGIN,
+          "Content-Type": "application/json",
+          "Idempotency-Key": randomUUID(),
+        },
+        body: JSON.stringify(body),
+      });
+    }
+    const version = "green-garden-v1";
+    const catalog = (await (
+      await fetch(origin + "/api/v1/templates?category=wedding")
+    ).json()) as TemplateCatalogDto;
+    expect(
+      catalog.items.find((item) => item.templateVersionId === version),
+    ).toMatchObject({ categoryId: "wedding" });
+    const created = await write("/api/v1/projects", "POST", {
+      templateVersionId: version,
+      title: "Green Garden QA",
+    });
+    expect(created.status).toBe(201);
+    const draft = (await created.json()) as ProjectDto;
+    projectId = draft.id;
+    const path = `/api/v1/projects/${projectId}`;
+    const content = {
+      ...draft.content,
+      locale: "en",
+      firstName: "Anna",
+      secondName: "Alex",
+      date: "2027-07-17",
+      greeting: "Dear friends",
+      message: "Come celebrate with us.",
+      schedule: [{ time: "15:30", description: "Ceremony in the garden" }],
+      dressText: "Garden colours",
+      palette: ["#006633", "#f0e2d0"],
+      gifts: "Your presence is enough.",
+      photo: { mediaId: null, alt: "" },
+    };
+    const input = {
+      title: draft.title,
+      content,
+      expectedRevision: draft.revision,
+    };
+    expect(
+      (await write(path + "/draft", "PATCH", input, stranger)).status,
+    ).toBe(404);
+    const saved = await write(path + "/draft", "PATCH", input);
+    expect(saved.status).toBe(200);
+    expect((await write(path + "/draft", "PATCH", input)).status).toBe(409);
+    const reopened = (await (
+      await fetch(origin + path, { headers: owner })
+    ).json()) as ProjectDto;
+    expect(reopened.content).toEqual(content);
+    const published = await write(
+      `/api/v1/admin/projects/${projectId}/publish`,
+      "POST",
+      { expectedProjectRevision: reopened.revision },
+    );
+    expect(published.status).toBe(200);
+    const publication = await db.publication.findUniqueOrThrow({
+      where: { projectId },
+    });
+    const guestPath = `/api/v1/public/invitations/by-address/${publication.slug}`;
+    const guest = await fetch(origin + guestPath);
+    expect(guest.status).toBe(200);
+    expect(guest.headers.get("set-cookie")).toBeNull();
+    const snapshot = (await guest.json()) as GuestPublicationDto;
+    expect(snapshot).toMatchObject({
+      content,
+      templateVersionId: version,
+      rsvp: { schema: "garden-v1" },
+    });
+    const reply = await write(
+      guestPath + "/rsvp",
+      "POST",
+      {
+        formVersionId: snapshot.rsvp?.formVersionId,
+        name: "Synthetic Guest",
+        attendance: "yes",
+        companions: 1,
+      },
+      {},
+    );
+    expect(reply.status).toBe(201);
+    expect(
+      await db.rsvpResponse.count({ where: { publicationId: publication.id } }),
+    ).toBe(1);
+
+    const request = await db.serviceRequest.create({
+      data: {
+        kind: "ASSISTANCE",
+        contactName: "Synthetic client",
+        phone: "+15550001233",
+        contactChannel: "VK",
+        contactValue: "synthetic-client",
+        creationKeyHash: randomUUID(),
+        creationPayloadHash: randomUUID(),
+        consentVersion: "synthetic",
+        consentAt: new Date(),
+      },
+    });
+    requestId = request.id;
+    const assistedPath = `/api/v1/admin/requests/${requestId}/project`;
+    const assistedInput = {
+      templateVersionId: version,
+      title: "Assisted Garden QA",
+      expectedRequestVersion: request.requestVersion,
+    };
+    expect(
+      (await write(assistedPath, "POST", assistedInput, stranger)).status,
+    ).toBe(403);
+    const assistedResponse = await write(assistedPath, "POST", assistedInput);
+    expect(assistedResponse.status).toBe(200);
+    const assisted = (await assistedResponse.json()) as ProjectDto;
+    assistedProjectId = assisted.id;
+    const assistedSaved = await write(assistedPath + "/draft", "PATCH", {
+      title: assisted.title,
+      expectedRevision: assisted.revision,
+      content,
+    });
+    expect(assistedSaved.status).toBe(200);
+    expect(((await assistedSaved.json()) as ProjectDto).content).toEqual(
+      content,
+    );
+    expect(
+      (
+        await fetch(origin + `/api/v1/projects/${assistedProjectId}`, {
+          headers: owner,
+        })
+      ).status,
+    ).toBe(404);
+  } finally {
+    await app.close();
+    try {
+      if (requestId) {
+        await db.serviceRequest.delete({ where: { id: requestId } });
+      }
+      if (assistedProjectId) {
+        await db.project.delete({ where: { id: assistedProjectId } });
+      }
+      if (projectId) {
+        const publication = await db.publication.findUnique({
+          where: { projectId },
+        });
+        if (publication) {
+          const publicationId = publication.id;
+          await db.rsvpResponse.deleteMany({ where: { publicationId } });
+          await db.publicationSnapshot.deleteMany({ where: { publicationId } });
+          await db.publication.delete({ where: { id: publicationId } });
+        }
+        await db.project.delete({ where: { id: projectId } });
+      }
+      await db.user.deleteMany({ where: { id: { in: users } } });
+    } finally {
+      await db.$disconnect();
+      vi.unstubAllEnvs();
+    }
+  }
+});

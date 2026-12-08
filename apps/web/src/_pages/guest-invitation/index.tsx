@@ -8,6 +8,7 @@ import {
   TogetherInvitation,
 } from "@entities/invitation";
 import { OliveLetterInvitation } from "@entities/invitation/olive-letter";
+import { GreenGardenInvitation } from "@entities/invitation/green-garden";
 import { GuestRsvp } from "@features/guest-rsvp";
 import { ApiRequestError, getGuestPublication } from "@shared/api/server";
 import { getGardenTranslations } from "@shared/i18n/garden";
@@ -27,33 +28,39 @@ export async function guestInvitationMetadata(
 ): Promise<Metadata> {
   const { cover, content, snapshotId } = await readInvitation(slug);
   const title =
-    "letter_1" in content
-      ? [content.name_1, content.name_2].join(" & ")
-      : "celebrant" in content
-        ? content.celebrant.trim()
-        : "celebrantName" in content
-          ? content.celebrantName.trim()
-          : [
-              content.names.first,
-              "photo" in content
-                ? content.copy.separator
-                : content.copy.namesConnector,
-              content.names.second,
-            ]
-              .map((part) => part.trim())
-              .filter(Boolean)
-              .join(" ");
+    "schedule" in content
+      ? [content.firstName, content.secondName].join(
+          content.locale === "ru" ? " и " : " and ",
+        )
+      : "letter_1" in content
+        ? [content.name_1, content.name_2].join(" & ")
+        : "celebrant" in content
+          ? content.celebrant.trim()
+          : "celebrantName" in content
+            ? content.celebrantName.trim()
+            : [
+                content.names.first,
+                "photo" in content
+                  ? content.copy.separator
+                  : content.copy.namesConnector,
+                content.names.second,
+              ]
+                .map((part) => part.trim())
+                .filter(Boolean)
+                .join(" ");
   const summary =
-    ("letter_1" in content
-      ? content.invitation_text
-      : "celebrant" in content
-        ? content.copy.letter.trim() || content.copy.eyebrow.trim()
-        : "celebrantName" in content
-          ? content.copy.intro.trim() || content.copy.invitationLabel.trim()
-          : "photo" in content
-            ? content.copy.intro.trim() || content.copy.eventHeading.trim()
-            : content.copy.introduction.trim() ||
-              content.copy.detailsTitle.trim()) || title;
+    ("schedule" in content
+      ? content.message || content.greeting
+      : "letter_1" in content
+        ? content.invitation_text
+        : "celebrant" in content
+          ? content.copy.letter.trim() || content.copy.eyebrow.trim()
+          : "celebrantName" in content
+            ? content.copy.intro.trim() || content.copy.invitationLabel.trim()
+            : "photo" in content
+              ? content.copy.intro.trim() || content.copy.eventHeading.trim()
+              : content.copy.introduction.trim() ||
+                content.copy.detailsTitle.trim()) || title;
   const description = Array.from(summary.replace(/\s+/gu, " "))
     .slice(0, 160)
     .join("");
@@ -85,6 +92,18 @@ export async function GuestInvitationPage({ slug }: { slug: string }) {
       </main>
     );
   if (!rsvp) notFound();
+  if ("schedule" in content) {
+    if (invitation.templateVersionId !== "green-garden-v1") notFound();
+    return (
+      <main>
+        <GreenGardenInvitation
+          content={content}
+          photoUrl={cover ? `/cover/${snapshotId}` : undefined}
+          rsvp={<GuestRsvp slug={slug} schema={rsvp} locale={content.locale} />}
+        />
+      </main>
+    );
+  }
   if ("celebrant" in content)
     return (
       <main>

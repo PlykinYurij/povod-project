@@ -116,26 +116,32 @@ function CatalogContent({
             </p>
             <h2>{template.title}</h2>
             <p>{labels.description}</p>
-            <p>
-              {template.price === null
-                ? labels.pricePending
-                : new Intl.NumberFormat(locale, {
-                    style: "currency",
-                    currency: template.price.currency,
-                  }).format(template.price.amountMinor / 100)}
-            </p>
-            <p className={styles.themes}>
-              <span>{labels.palettes}</span>{" "}
-              {template.themes.map((theme) => theme.title).join(" · ")}
-            </p>
+            {!template.demoOnly && (
+              <p>
+                {template.price === null
+                  ? labels.pricePending
+                  : new Intl.NumberFormat(locale, {
+                      style: "currency",
+                      currency: template.price.currency,
+                    }).format(template.price.amountMinor / 100)}
+              </p>
+            )}
+            {template.themes.length > 0 && (
+              <p className={styles.themes}>
+                <span>{labels.palettes}</span>{" "}
+                {template.themes.map((theme) => theme.title).join(" · ")}
+              </p>
+            )}
             <div className={styles.actions}>
-              <Link
-                href={newProjectHref(template.templateVersionId)}
-                className={styles.action}
-              >
-                {labels.choose}
-                <span className={styles.srOnly}>: {template.title}</span>
-              </Link>
+              {!template.demoOnly && (
+                <Link
+                  href={newProjectHref(template.templateVersionId)}
+                  className={styles.action}
+                >
+                  {labels.choose}
+                  <span className={styles.srOnly}>: {template.title}</span>
+                </Link>
+              )}
               <Link href={template.demoPath}>
                 {labels.demo}
                 <span className={styles.srOnly}>: {template.title}</span>

@@ -1,4 +1,12 @@
 import { getSchemaPath } from "@nestjs/swagger";
+import {
+  GREEN_GARDEN_VERSION_ID,
+  GreenGardenContentDto,
+  createGreenGardenDraft,
+  validateGreenGardenComplete,
+  validateGreenGardenContent,
+  validateGreenGardenDraft,
+} from "./green-garden/green-garden-template";
 import { OLIVE_LETTER_TEMPLATE_VERSION_ID, OliveLetterContentDto } from "./olive-letter/olive-letter-content.dto";
 import { createOliveLetterDraft, validateOliveLetterComplete, validateOliveLetterContent, validateOliveLetterDraft } from "./olive-letter/olive-letter-template";
 import {
@@ -47,10 +55,11 @@ export const TEMPLATE_VERSION_IDS = [
   CONFETTI_TEMPLATE_VERSION_ID,
   ANNIVERSARY_TEMPLATE_VERSION_ID,
   OLIVE_LETTER_TEMPLATE_VERSION_ID,
+  GREEN_GARDEN_VERSION_ID,
 ] as const;
 export type TemplateVersionId = (typeof TEMPLATE_VERSION_IDS)[number];
 export type TemplateContent =
-  GardenContentDto | TogetherContentDto | ConfettiContentDto | AnniversaryContentDto | OliveLetterContentDto;
+  GardenContentDto | TogetherContentDto | ConfettiContentDto | AnniversaryContentDto | OliveLetterContentDto | GreenGardenContentDto;
 
 export const templateContentModels = [
   GardenContentDto,
@@ -58,6 +67,7 @@ export const templateContentModels = [
   ConfettiContentDto,
   AnniversaryContentDto,
   OliveLetterContentDto,
+  GreenGardenContentDto,
 ];
 export const templateContentSchema = {
   oneOf: templateContentModels.map((model) => ({ $ref: getSchemaPath(model) })),
@@ -68,6 +78,8 @@ export function createTemplateDraft(
   version: string,
   title: string,
 ) {
+  if (version === GREEN_GARDEN_VERSION_ID)
+    return createGreenGardenDraft(title);
   if (version === OLIVE_LETTER_TEMPLATE_VERSION_ID)
     return createOliveLetterDraft(title);
   if (version === ANNIVERSARY_TEMPLATE_VERSION_ID)
@@ -81,6 +93,12 @@ export function createTemplateDraft(
 
 export function templateValidators(version: string) {
   switch (version) {
+    case GREEN_GARDEN_VERSION_ID:
+      return {
+        draft: validateGreenGardenDraft,
+        complete: validateGreenGardenComplete,
+        content: validateGreenGardenContent,
+      };
     case OLIVE_LETTER_TEMPLATE_VERSION_ID:
       return {
         draft: validateOliveLetterDraft,

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { UnpublishProjectAction } from "@features/unpublish-project";
+import { ResumeProjectAction } from "@features/resume-project";
 import { useGetAdminAccess, useGetProjects } from "@shared/api";
 import { Alert, Anchor, Button, Group, Stack, Text, Title } from "@shared/ui";
 import {
@@ -85,6 +86,19 @@ export function AccountProjects() {
                       }
                       publicationVersion={
                         project.publicationControl.publicationVersion
+                      }
+                      refresh={() => projects.refetch({ throwOnError: true })}
+                    />
+                  )}
+                  {isAdmin && project.publicationResumeControl && (
+                    <ResumeProjectAction
+                      key={`${project.publicationResumeControl.projectRevision}:${project.publicationResumeControl.publicationVersion}`}
+                      projectId={project.id}
+                      projectRevision={
+                        project.publicationResumeControl.projectRevision
+                      }
+                      publicationVersion={
+                        project.publicationResumeControl.publicationVersion
                       }
                       refresh={() => projects.refetch({ throwOnError: true })}
                     />

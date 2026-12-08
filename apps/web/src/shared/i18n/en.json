@@ -219,6 +219,7 @@
     "invalidPhoto": "Could not read the photo. Check its format and dimensions.",
     "photoLimit": "This project already has 10 photos.",
     "uploadFailed": "Could not confirm upload. Retry with the same file.",
+    "storageUnavailable": "Photo storage is currently unavailable. You can save the draft without a photo.",
     "received": "File received. Select it when processing finishes.",
     "item": "Photo {number} · {width} × {height}",
     "selection": "Ready photo for the invitation",

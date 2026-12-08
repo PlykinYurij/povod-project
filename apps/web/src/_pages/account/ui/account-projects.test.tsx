@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
   useGetProjects: vi.fn(),
   useGetAdminAccess: vi.fn(),
   unpublishAdminProject: vi.fn(),
+  resumeAdminProject: vi.fn(),
 }));
 vi.mock("@shared/api", async (real) => ({
   ...(await real<typeof import("@shared/api")>()),
@@ -45,6 +46,10 @@ test("admin can hide a published project and the refreshed row loses its guest l
               ...project,
               publicationUrl: undefined,
               publicationControl: undefined,
+              publicationResumeControl: {
+                projectRevision: 4,
+                publicationVersion: 3,
+              },
             },
       ],
     },
@@ -86,6 +91,16 @@ test("admin can hide a published project and the refreshed row loses its guest l
   expect(
     screen.queryByRole("button", { name: ru.AdminUnpublish.title }),
   ).toBeNull();
+  api.resumeAdminProject.mockResolvedValue({});
+  await user.click(screen.getByRole("button", { name: ru.AdminResume.title }));
+  await user.click(
+    await screen.findByRole("button", { name: ru.AdminResume.confirm }),
+  );
+  expect(api.resumeAdminProject).toHaveBeenCalledWith(
+    project.id,
+    { expectedProjectRevision: 4, expectedPublicationVersion: 3 },
+    expect.anything(),
+  );
 });
 
 test("ordinary owners do not get an unpublish action", () => {

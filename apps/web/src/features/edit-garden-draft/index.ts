@@ -3,3 +3,4 @@ export { TogetherEditor } from "./ui/together-editor";
 export { ConfettiEditor } from "./ui/confetti-editor";
 export { AnniversaryEditor } from "./ui/anniversary-editor";
 export { OliveLetterEditor } from "./ui/olive-letter-editor";
+export { GreenGardenEditor } from "./ui/green-garden-editor";

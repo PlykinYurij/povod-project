@@ -35,6 +35,7 @@ test("anonymous catalog returns only public metadata from the configured catalog
   expect(body.items.map(({ templateVersionId }) => templateVersionId).sort()).toEqual([
     "birthday-anniversary-v1",
     "birthday-confetti-v1",
+    "green-garden-v1",
     "olive-letter-v1",
     "wedding-garden-v1",
     "wedding-together-v1",
@@ -52,6 +53,10 @@ test("anonymous catalog returns only public metadata from the configured catalog
     "themes",
     "title",
   ]);
+  expect(body.items.find((item) => item.templateVersionId === "green-garden-v1")).toMatchObject({
+    categoryId: "wedding",
+    demoPath: "/templates/green-garden",
+  });
   const garden = body.items.find((item) => item.templateVersionId === "wedding-garden-v1")!;
   expect(garden.themes.map((theme) => theme.id)).toEqual([
     "sage",

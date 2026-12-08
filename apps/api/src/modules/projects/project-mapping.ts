@@ -20,6 +20,14 @@ export function projectSummary(
   const now = new Date();
   const url = visiblePublicationUrl(project.publication, now);
   const publication = project.publication;
+  const status = publication && publicationStatus(publication, now);
+  const control =
+    adminOwner && publication && publication.version < 2_147_483_647
+      ? {
+          projectRevision: project.revision,
+          publicationVersion: publication.version,
+        }
+      : undefined;
   return {
     id: project.id,
     templateVersionId: project.templateVersionId,
@@ -30,16 +38,11 @@ export function projectSummary(
     updatedAt: project.updatedAt.toISOString(),
     canEditDraft: canEditProject(project, now),
     ...(url ? { publicationUrl: url } : {}),
-    ...(adminOwner &&
-    publication &&
-    publication.version < 2_147_483_647 &&
-    publicationStatus(publication, now) === "PUBLISHED"
-      ? {
-          publicationControl: {
-            projectRevision: project.revision,
-            publicationVersion: publication.version,
-          },
-        }
+    ...(control && status === "PUBLISHED"
+      ? { publicationControl: control }
+      : {}),
+    ...(control && (status === "PAUSED" || status === "UNPUBLISHED")
+      ? { publicationResumeControl: control }
       : {}),
   };
 }

@@ -36,7 +36,12 @@ const ACTIVE_PUBLICATION_LIMIT = 2;
 export class PublishRequestService {
   constructor(private readonly database: DatabaseService) {}
 
-  async publishOwnDraft(actorId: string, projectId: string, revision: number) {
+  async publishOwnDraft(
+    actorId: string,
+    projectId: string,
+    revision: number,
+    requestedSlug?: string,
+  ) {
     return this.database.getClient().$transaction(
       async (tx) => {
         await lockPublicationUsers(tx, actorId, actorId);
@@ -65,6 +70,7 @@ export class PublishRequestService {
           const published = project.publication;
           if (
             published?.visible &&
+            (requestedSlug === undefined || published.slug === requestedSlug) &&
             published.version === 1 &&
             published.expiresAt > now &&
             published.snapshots.length === 1 &&
@@ -96,7 +102,7 @@ export class PublishRequestService {
 
         const draft = await completeProjectDraft(tx, project);
         await assertOwnerSlot(tx, actorId, now);
-        const slug = `invite-${randomUUID()}`;
+        const slug = requestedSlug ?? `invite-${randomUUID()}`;
         const url = publicationUrl(slug);
         await writeFirstPublication(tx, project, draft.content, slug, now);
         return { url };

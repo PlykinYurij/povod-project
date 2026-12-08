@@ -49,6 +49,8 @@ export class TemplateBlockDto {
 }
 
 export class TemplateSummaryDto {
+  @ApiPropertyOptional({ type: Boolean, description: "Only a demo is available for this entry" })
+  demoOnly?: boolean;
   @ApiProperty({ example: "quiet-garden" }) templateId!: string;
   @ApiProperty({ example: "wedding" }) categoryId!: string;
   @ApiProperty({
