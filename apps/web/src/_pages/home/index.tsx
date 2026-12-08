@@ -11,9 +11,9 @@ export async function HomePage() {
 
   const navigationLinks = (
     <>
-      <Link href="/templates">{t("templates")}</Link>
-      <Link href="#how-it-works">{t("howToOrder")}</Link>
-      <Link href="#faq">{t("faq")}</Link>
+      <a href="#categories">{t("templates")}</a>
+      <a href="#how-it-works">{t("howToOrder")}</a>
+      <a href="#faq">{t("faq")}</a>
     </>
   );
 

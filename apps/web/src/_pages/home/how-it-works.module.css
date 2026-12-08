@@ -4,30 +4,12 @@
   padding: clamp(3rem, 8vw, 7rem) var(--landing-gutter);
 }
 
-.heading,
 .number {
   color: var(--landing-muted);
   font:
     500 0.8rem/1.5 ui-monospace,
     monospace;
   letter-spacing: 0.16em;
-}
-
-.heading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  margin: 0 0 clamp(2rem, 6vw, 4.5rem);
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.heading::before,
-.heading::after {
-  content: "";
-  inline-size: 1.4rem;
-  border-block-start: 1px solid var(--landing-line);
 }
 
 .steps {

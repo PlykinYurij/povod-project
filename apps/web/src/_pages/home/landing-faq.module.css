@@ -1,14 +1,16 @@
+@font-face {
+  font-family: "Povod Manrope";
+  src: url("/landing/fonts/manrope.ttf") format("truetype");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 .section {
   padding: clamp(2.75rem, 7vw, 5rem) var(--landing-gutter);
   border-block-start: 1px solid var(--landing-line);
   background: #fcfaf6;
-}
-
-.title {
-  margin: 0 0 clamp(1.5rem, 4vw, 2.75rem);
-  text-align: center;
-  text-wrap: balance;
-  font: 400 clamp(1.8rem, 4vw, 3rem) / 1.15 var(--landing-display-font);
+  font-family: "Povod Manrope", system-ui, sans-serif;
 }
 
 .questions {
@@ -29,13 +31,19 @@
   min-block-size: 3rem;
   padding: 0.875rem 0.25rem;
   list-style: none;
-  font-size: clamp(1rem, 2vw, 1.15rem);
-  font-weight: 600;
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.018em;
   cursor: pointer;
 }
 
 .question::-webkit-details-marker {
   display: none;
+}
+
+.item[open] .question {
+  color: #804b39;
 }
 
 .question:focus-visible {
@@ -70,7 +78,9 @@
 .answer {
   padding: 0 1.5rem 1rem 0.25rem;
   color: var(--landing-muted);
-  line-height: 1.55;
+  font-size: clamp(0.95rem, 1.6vw, 1.05rem);
+  font-weight: 400;
+  line-height: 1.7;
 }
 
 .answer p,

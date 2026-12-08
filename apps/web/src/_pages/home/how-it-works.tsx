@@ -1,4 +1,5 @@
 ﻿import { getTranslations } from "next-intl/server";
+import { SectionHeading } from "./section-heading";
 import styles from "./how-it-works.module.css";
 
 const steps = [
@@ -20,9 +21,7 @@ export async function HowItWorks() {
       className={styles.section}
       aria-labelledby="how-it-works-title"
     >
-      <h2 id="how-it-works-title" className={styles.heading}>
-        {t("title")}
-      </h2>
+      <SectionHeading id="how-it-works-title">{t("title")}</SectionHeading>
       <ol className={styles.steps} role="list">
         {steps.map(({ id, icon }, index) => (
           <li key={id} className={styles.step}>

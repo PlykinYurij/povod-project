@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { loadCatalog } from "@entities/template/server";
 import { parseLocale } from "@shared/config/locale";
 import { CategoryPicker } from "./category-picker";
+import { SectionHeading } from "./section-heading";
 import styles from "./landing-categories.module.css";
 
 async function CategoryOptions() {
@@ -42,9 +43,9 @@ export async function LandingCategories() {
       className={styles.section}
       aria-labelledby="landing-categories-title"
     >
-      <h2 id="landing-categories-title" className={styles.title}>
+      <SectionHeading id="landing-categories-title">
         {t("title")}
-      </h2>
+      </SectionHeading>
       <Suspense
         fallback={
           <p className={styles.status} role="status">

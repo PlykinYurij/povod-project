@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { SectionHeading } from "./section-heading";
 import styles from "./landing-faq.module.css";
 
 const questionIds = [
@@ -18,9 +19,7 @@ export async function LandingFaq() {
 
   return (
     <section id="faq" aria-labelledby="faq-title" className={styles.section}>
-      <h2 id="faq-title" className={styles.title}>
-        {t("heading")}
-      </h2>
+      <SectionHeading id="faq-title">{t("heading")}</SectionHeading>
       <div className={styles.questions}>
         {questionIds.map((id) => (
           <details key={id} className={styles.item}>
