@@ -19,10 +19,7 @@ import {
   lockPublicationContext,
   lockPublicationUsers,
 } from "./publication-locks";
-import {
-  readPublicationClock,
-  unexpiredPublication,
-} from "./publication-lifecycle";
+import { readPublicationClock } from "./publication-lifecycle";
 import { publicationUrl } from "./publication-address";
 import {
   toPublicationReceipt,
@@ -30,7 +27,6 @@ import {
 } from "./publish-request.dto";
 
 const PUBLICATION_DURATION_MS = 90 * 24 * 60 * 60 * 1_000;
-const ACTIVE_PUBLICATION_LIMIT = 2;
 
 @Injectable()
 export class PublishRequestService {
@@ -101,7 +97,6 @@ export class PublishRequestService {
         }
 
         const draft = await completeProjectDraft(tx, project);
-        await assertOwnerSlot(tx, actorId, now);
         const slug = requestedSlug ?? `invite-${randomUUID()}`;
         const url = publicationUrl(slug);
         await writeFirstPublication(tx, project, draft.content, slug, now);
@@ -152,8 +147,6 @@ export class PublishRequestService {
         const draft = await validateReviewedDraft(tx, request, project, input);
         const url = publicationUrl(input.slug);
         const now = await readPublicationClock(tx);
-        if (project.ownerId !== null)
-          await assertOwnerSlot(tx, project.ownerId, now);
         const { expiresAt, publicationId, snapshot } =
           await writeFirstPublication(
             tx,
@@ -243,27 +236,6 @@ async function completeProjectDraft(
   });
   await assertReadyHeroPhoto(tx, project.id, templatePhoto(draft.content));
   return draft;
-}
-
-async function assertOwnerSlot(
-  tx: Prisma.TransactionClient,
-  ownerId: string,
-  now: Date,
-) {
-  // A hidden publication with remaining time still occupies a slot.
-  const used = await tx.publication.count({
-    where: {
-      ...unexpiredPublication(now),
-      project: { ownerId, deletedAt: null },
-    },
-  });
-  if (used >= ACTIVE_PUBLICATION_LIMIT) {
-    throw new ApiError(
-      409,
-      "PUBLICATION_LIMIT_REACHED",
-      "Оба места публикации заняты",
-    );
-  }
 }
 
 async function writeFirstPublication(

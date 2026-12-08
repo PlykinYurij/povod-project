@@ -248,6 +248,10 @@ test("direct publishing is limited to the admin's own draft and replays its orig
   await db.serviceRequest.delete({ where: { id: request.id } });
   await expectError(await direct(owner.headers, project!.revision + 1), 409, "REVISION_CONFLICT");
 
+  const existing = await Promise.all([fixture(owner.id), fixture(owner.id)]);
+  for (const { request, input } of existing) {
+    expect((await publish(request.id, input)).status).toBe(201);
+  }
   const [first, repeated] = await Promise.all([direct(owner.headers), direct(owner.headers)]);
   expect(first.status).toBe(200);
   expect(repeated.status).toBe(200);
@@ -1308,7 +1312,7 @@ test("serializes two operators on one request and two projects on one address", 
   ).toBe(1);
 });
 
-test("counts hidden publications for the owner, serializes the last slot and releases expired slots", async () => {
+test("publishes three active projects for one owner, including concurrent requests", async () => {
   const owner = await user();
   const [a, b, c] = await Promise.all([
     fixture(owner.id),
@@ -1316,37 +1320,19 @@ test("counts hidden publications for the owner, serializes the last slot and rel
     fixture(owner.id),
   ]);
   expect((await publish(a.request.id, a.input)).status).toBe(201);
-  await db.publication.update({
-    where: { projectId: a.project!.id },
-    data: { visible: false },
-  });
-  const results = await Promise.all([
+  const responses = await Promise.all([
     publish(b.request.id, b.input, admin),
     publish(c.request.id, c.input, secondAdmin),
   ]);
-  expect(results.map(({ status }) => status).sort()).toEqual([201, 409]);
-  await expectError(
-    results.find(({ status }) => status === 409)!,
-    409,
-    "PUBLICATION_LIMIT_REACHED",
-  );
-  const failed = results[0].status === 409 ? b : c;
-  await expectDraft(failed.project!.id, failed.request.id);
-  await db.publication.update({
-    where: { projectId: a.project!.id },
-    data: { expiresAt: new Date(2_000), pausedAt: new Date(1_000) },
+  expect(responses.map(({ status }) => status)).toEqual([201, 201]);
+  const active = await db.publication.count({
+    where: {
+      project: { ownerId: owner.id },
+      visible: true,
+      expiresAt: { gt: new Date() },
+    },
   });
-  await expectError(
-    await publish(failed.request.id, failed.input),
-    409,
-    "PUBLICATION_LIMIT_REACHED",
-  );
-  await expectDraft(failed.project!.id, failed.request.id);
-  await db.publication.update({
-    where: { projectId: a.project!.id },
-    data: { pausedAt: null },
-  });
-  expect((await publish(failed.request.id, failed.input)).status).toBe(201);
+  expect(active).toBe(3);
 });
 
 test("rolls back address, snapshot and project changes when a later write fails", async () => {

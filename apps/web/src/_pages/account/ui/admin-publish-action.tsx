@@ -108,13 +108,11 @@ export function AdminPublishAction({
         t(
           code === "VALIDATION_FAILED"
             ? "invalidContent"
-            : code === "PUBLICATION_LIMIT_REACHED"
-              ? "quota"
-              : code === "REVISION_CONFLICT"
-                ? "stale"
-                : code === "REQUEST_STATE_CONFLICT"
-                  ? "activeRequest"
-                  : "failed",
+            : code === "REVISION_CONFLICT"
+              ? "stale"
+              : code === "REQUEST_STATE_CONFLICT"
+                ? "activeRequest"
+                : "failed",
         ),
       );
     } finally {

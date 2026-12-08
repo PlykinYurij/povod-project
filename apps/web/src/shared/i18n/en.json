@@ -84,7 +84,6 @@
     "submit": "Publish",
     "stale": "The request or project has changed. Refresh and review the preview again.",
     "refresh": "Refresh request",
-    "quota": "Both publication slots for this account are in use.",
     "pricePending": "Publishing requires a quoted price on the request.",
     "invalidContent": "Check required fields and that the selected photo is ready.",
     "failed": "Publication could not be confirmed. Retry with the same address.",

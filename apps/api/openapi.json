@@ -3777,7 +3777,7 @@
             }
           },
           "409": {
-            "description": "REQUEST_PROJECT_REQUIRED, REQUEST_STATE_CONFLICT, REVISION_CONFLICT, PRICE_NOT_CONFIGURED, PRICE_CHANGED, ALREADY_PUBLISHED, IDEMPOTENCY_KEY_REUSED, PUBLICATION_LIMIT_REACHED or SLUG_TAKEN",
+            "description": "REQUEST_PROJECT_REQUIRED, REQUEST_STATE_CONFLICT, REVISION_CONFLICT, PRICE_NOT_CONFIGURED, PRICE_CHANGED, ALREADY_PUBLISHED, IDEMPOTENCY_KEY_REUSED or SLUG_TAKEN",
             "content": {
               "application/json": {
                 "schema": {
@@ -4399,7 +4399,7 @@
   "info": {
     "title": "Повод API",
     "description": "",
-    "version": "0.33.0",
+    "version": "0.34.0",
     "contact": {}
   },
   "tags": [],
