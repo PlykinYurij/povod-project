@@ -109,6 +109,11 @@
   text-decoration: underline;
 }
 
+.cardDescription {
+  margin: 0.4rem 0 0;
+  font-size: 0.875rem;
+}
+
 .cardActions {
   display: flex;
   flex-wrap: wrap;

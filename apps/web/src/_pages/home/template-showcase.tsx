@@ -1,14 +1,22 @@
+import { TemplateDescription } from "@entities/template/description";
 import Image from "next/image";
 import Link from "next/link";
 import type { TemplateSummaryDto } from "@shared/api";
 import styles from "./landing-categories.module.css";
+
+export type ShowcaseLabels = {
+  view: string;
+  order: string;
+  empty: string;
+  romantic: string;
+};
 
 export function TemplateShowcase({
   templates,
   labels,
 }: {
   templates: readonly TemplateSummaryDto[];
-  labels: { view: string; order: string; empty: string };
+  labels: ShowcaseLabels;
 }) {
   if (templates.length === 0) {
     return (
@@ -34,6 +42,11 @@ export function TemplateShowcase({
           <h3 className={styles.cardTitle}>
             <Link href={template.demoPath}>{template.title}</Link>
           </h3>
+          <TemplateDescription
+            templateId={template.templateId}
+            romantic={labels.romantic}
+            className={styles.cardDescription}
+          />
           <div className={styles.cardActions}>
             <Link
               aria-label={`${labels.view}: ${template.title}`}

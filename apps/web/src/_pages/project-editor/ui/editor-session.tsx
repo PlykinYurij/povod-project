@@ -13,6 +13,7 @@ import {
   AnniversaryEditor,
   GardenEditor,
   GreenGardenEditor,
+  RomanticEditor,
   OliveLetterEditor,
   TogetherEditor,
 } from "@features/edit-garden-draft";
@@ -58,8 +59,14 @@ function EditorContent({ projectId }: { projectId: string }) {
   }
   if (!project.data.canEditDraft) return <Alert>{t("locked")}</Alert>;
   if (
+    project.data.templateVersionId === "romantic-v1" &&
+    "ceremony" in project.data.content
+  )
+    return <RomanticEditor project={project.data} />;
+  if (
     project.data.templateVersionId === "green-garden-v1" &&
-    "schedule" in project.data.content
+    "schedule" in project.data.content &&
+    !("ceremony" in project.data.content)
   )
     return (
       <GreenGardenEditor

@@ -15,11 +15,25 @@ describe("CategoryPicker", () => {
           { id: "birthday", title: "Birthday" },
         ]}
         label="Event category"
-        templates={[{ ...template!, title: "Quiet Garden" }]}
-        labels={{ view: "View", order: "Order", empty: "No templates" }}
+        templates={[
+          { ...template!, title: "Quiet Garden" },
+          {
+            ...template!,
+            templateId: "romantic",
+            templateVersionId: "romantic-v1",
+            title: "Romantic",
+          },
+        ]}
+        labels={{
+          view: "View",
+          order: "Order",
+          empty: "No templates",
+          romantic: "Romantic description",
+        }}
       />,
     );
 
+    expect(screen.getByText("Romantic description")).toBeTruthy();
     const select = screen.getByRole<HTMLSelectElement>("combobox");
     expect(select.value).toBe("wedding");
     expect(
@@ -37,6 +51,7 @@ describe("CategoryPicker", () => {
     expect(select.value).toBe("birthday");
     expect(screen.getByRole("status").textContent).toBe("No templates");
     expect(screen.queryByRole("heading", { name: "Quiet Garden" })).toBeNull();
+    expect(screen.queryByText("Romantic description")).toBeNull();
 
     fireEvent.change(select, { target: { value: "wedding" } });
     expect(

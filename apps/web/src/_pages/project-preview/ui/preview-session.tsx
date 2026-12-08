@@ -56,8 +56,11 @@ function SavedPreview({ projectId }: { projectId: string }) {
         "celebrantName" in saved.content) ||
       (saved.templateVersionId === "birthday-anniversary-v1" &&
         "celebrant" in saved.content) ||
+      (saved.templateVersionId === "romantic-v1" &&
+        "ceremony" in saved.content) ||
       (saved.templateVersionId === "green-garden-v1" &&
-        "schedule" in saved.content) ||
+        "schedule" in saved.content &&
+        !("ceremony" in saved.content)) ||
       (saved.templateVersionId === "olive-letter-v1" &&
         "letter_1" in saved.content)
     )

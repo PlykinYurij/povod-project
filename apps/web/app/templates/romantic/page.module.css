@@ -1,0 +1,22 @@
+.actions {
+  display: flex;
+  justify-content: center;
+  padding: 1.5rem;
+  background: #fdf8f4;
+}
+
+.actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.625rem 1.25rem;
+  border-radius: 0.25rem;
+  color: #fff;
+  background: #71483e;
+  text-decoration: none;
+}
+
+.actions a:hover,
+.actions a:focus-visible {
+  background: #543128;
+}

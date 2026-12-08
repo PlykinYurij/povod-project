@@ -116,3 +116,36 @@ test("untrusted text is escaped in server markup without requiring client provid
   expect(html).toContain("&lt;script&gt;");
   expect(html).not.toContain("mantine-");
 });
+
+test.each([
+  ["ru", ru.TemplateCatalog],
+  ["en", en.TemplateCatalog],
+] as const)(
+  "shows the localized Romantic description on the %s catalog",
+  (locale, labels) => {
+    const {
+      categories,
+      items: [template],
+    } = templateCatalogFixture();
+    render(
+      <CatalogView
+        state={{
+          kind: "ready",
+          categories,
+          items: [
+            {
+              ...template!,
+              templateId: "romantic",
+              templateVersionId: "romantic-v1",
+              title: "Romantic",
+            },
+          ],
+        }}
+        locale={locale}
+        labels={labels}
+      />,
+    );
+    expect(screen.getByText(labels.romanticDescription)).toBeTruthy();
+    expect(screen.queryByText(labels.description)).toBeNull();
+  },
+);

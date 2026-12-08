@@ -7,6 +7,14 @@ import {
   validateGreenGardenContent,
   validateGreenGardenDraft,
 } from "./green-garden/green-garden-template";
+import {
+  ROMANTIC_VERSION_ID,
+  RomanticContentDto,
+  createRomanticDraft,
+  validateRomanticComplete,
+  validateRomanticContent,
+  validateRomanticDraft,
+} from "./romantic/romantic-template";
 import { OLIVE_LETTER_TEMPLATE_VERSION_ID, OliveLetterContentDto } from "./olive-letter/olive-letter-content.dto";
 import { createOliveLetterDraft, validateOliveLetterComplete, validateOliveLetterContent, validateOliveLetterDraft } from "./olive-letter/olive-letter-template";
 import {
@@ -56,10 +64,11 @@ export const TEMPLATE_VERSION_IDS = [
   ANNIVERSARY_TEMPLATE_VERSION_ID,
   OLIVE_LETTER_TEMPLATE_VERSION_ID,
   GREEN_GARDEN_VERSION_ID,
+  ROMANTIC_VERSION_ID,
 ] as const;
 export type TemplateVersionId = (typeof TEMPLATE_VERSION_IDS)[number];
 export type TemplateContent =
-  GardenContentDto | TogetherContentDto | ConfettiContentDto | AnniversaryContentDto | OliveLetterContentDto | GreenGardenContentDto;
+  GardenContentDto | TogetherContentDto | ConfettiContentDto | AnniversaryContentDto | OliveLetterContentDto | GreenGardenContentDto | RomanticContentDto;
 
 export const templateContentModels = [
   GardenContentDto,
@@ -68,6 +77,7 @@ export const templateContentModels = [
   AnniversaryContentDto,
   OliveLetterContentDto,
   GreenGardenContentDto,
+  RomanticContentDto,
 ];
 export const templateContentSchema = {
   oneOf: templateContentModels.map((model) => ({ $ref: getSchemaPath(model) })),
@@ -78,6 +88,7 @@ export function createTemplateDraft(
   version: string,
   title: string,
 ) {
+  if (version === ROMANTIC_VERSION_ID) return createRomanticDraft(title);
   if (version === GREEN_GARDEN_VERSION_ID)
     return createGreenGardenDraft(title);
   if (version === OLIVE_LETTER_TEMPLATE_VERSION_ID)
@@ -93,6 +104,12 @@ export function createTemplateDraft(
 
 export function templateValidators(version: string) {
   switch (version) {
+    case ROMANTIC_VERSION_ID:
+      return {
+        draft: validateRomanticDraft,
+        complete: validateRomanticComplete,
+        content: validateRomanticContent,
+      };
     case GREEN_GARDEN_VERSION_ID:
       return {
         draft: validateGreenGardenDraft,
@@ -135,16 +152,19 @@ export function templateValidators(version: string) {
 }
 
 export function templatePhoto(content: TemplateContent) {
-  return "heroMediaId" in content
-    ? { id: content.heroMediaId, path: "content.heroMediaId" }
-    : { id: content.photo.mediaId, path: "content.photo.mediaId" };
+  if ("heroMediaId" in content)
+    return { id: content.heroMediaId, path: "content.heroMediaId" };
+  if ("photo" in content)
+    return { id: content.photo.mediaId, path: "content.photo.mediaId" };
+  return { id: null, path: "content" };
 }
 
 export function withPublicPhoto(
   content: TemplateContent,
   token: string | null,
 ): TemplateContent {
-  return "heroMediaId" in content
-    ? { ...content, heroMediaId: token }
-    : { ...content, photo: { ...content.photo, mediaId: token } };
+  if ("heroMediaId" in content) return { ...content, heroMediaId: token };
+  if ("photo" in content)
+    return { ...content, photo: { ...content.photo, mediaId: token } };
+  return content;
 }

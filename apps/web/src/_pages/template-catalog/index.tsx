@@ -21,6 +21,7 @@ export async function TemplateCatalogPage({ category }: { category?: string }) {
     emptyDescription: t("emptyDescription"),
     wedding: t("wedding"),
     description: t("description"),
+    romanticDescription: t("romanticDescription"),
     palettes: t("palettes"),
     demo: t("demo"),
     loading: t("loading"),

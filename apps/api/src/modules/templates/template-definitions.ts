@@ -5,6 +5,8 @@ import { ANNIVERSARY_TEMPLATE_VERSION_ID } from "./anniversary/anniversary-conte
 import { OLIVE_LETTER_TEMPLATE_VERSION_ID } from "./olive-letter/olive-letter-content.dto";
 import { GREEN_GARDEN_VERSION_ID } from "./green-garden/green-garden-template";
 
+import { ROMANTIC_VERSION_ID } from "./romantic/romantic-template";
+
 const palettes = {
   ru: [
     { id: "sage", title: "Шалфей" },
@@ -43,7 +45,10 @@ export function registeredTemplate(
         version.rendererKey === "olive-letter-v1") ||
       (version.id === GREEN_GARDEN_VERSION_ID &&
         version.templateId === "green-garden" &&
-        version.rendererKey === "green-garden-v1"))
+        version.rendererKey === "green-garden-v1") ||
+      (version.id === ROMANTIC_VERSION_ID &&
+        version.templateId === "romantic" &&
+        version.rendererKey === "romantic-v1"))
   );
 }
 
@@ -54,6 +59,23 @@ export function templateMetadata(
   TemplateSummaryDto,
   "eventType" | "themes" | "blocks" | "demoPath" | "previewImagePath"
 > {
+  if (version === ROMANTIC_VERSION_ID) {
+    return {
+      eventType: "wedding",
+      themes: [],
+      blocks: [
+        { id: "cover", required: true },
+        { id: "greeting", required: false },
+        { id: "details", required: false },
+        { id: "schedule", required: false },
+        { id: "gifts", required: false },
+        { id: "rsvp", required: true },
+        { id: "signoff", required: true },
+      ],
+      demoPath: "/templates/romantic",
+      previewImagePath: "/templates/romantic/cover.webp",
+    };
+  }
   if (version === GREEN_GARDEN_VERSION_ID) {
     return {
       eventType: "wedding",

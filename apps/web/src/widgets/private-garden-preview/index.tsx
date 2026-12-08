@@ -1,5 +1,6 @@
 "use client";
 
+import { RomanticInvitation } from "@entities/invitation/ui/romantic/invitation";
 import { OliveLetterInvitation } from "@entities/invitation/olive-letter";
 import { GreenGardenInvitation } from "@entities/invitation/green-garden";
 import type { ReactNode } from "react";
@@ -15,6 +16,7 @@ import type {
   AnniversaryContentDto,
   OliveLetterContentDto,
   GreenGardenContentDto,
+  RomanticContentDto,
   ConfettiContentDto,
   TogetherContentDto,
 } from "@shared/api";
@@ -38,13 +40,18 @@ export function PrivateGardenPreview({
     | ConfettiContentDto
     | AnniversaryContentDto
     | OliveLetterContentDto
-    | GreenGardenContentDto;
+    | GreenGardenContentDto
+    | RomanticContentDto;
   rsvp?: ReactNode;
   idPrefix?: string;
 }) {
   const t = useTranslations("DraftPhotos");
   const photoId =
-    "photo" in content ? content.photo.mediaId : content.heroMediaId;
+    "photo" in content
+      ? content.photo.mediaId
+      : "heroMediaId" in content
+        ? content.heroMediaId
+        : null;
   const photos = useDraftPhotos(source, photoId !== null);
   const photo = photos.data?.items.find(({ id }) => id === photoId);
   const image = usePhotoUrl(
@@ -66,7 +73,9 @@ export function PrivateGardenPreview({
           </Button>
         </Alert>
       )}
-      {"schedule" in content ? (
+      {"ceremony" in content ? (
+        <RomanticInvitation content={content} reply={rsvp} />
+      ) : "schedule" in content ? (
         <GreenGardenInvitation
           content={content}
           photoUrl={image.src}

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { expect, test, vi } from "vitest";
 import { verifyDatabaseTarget } from "../../../../../scripts/database-safety.mjs";
@@ -18,18 +18,27 @@ const {
   SessionService,
 }: typeof import("../identity/session.service.js") = require("../../../dist/modules/identity/session.service.js");
 
-test("Green Garden saves and reopens its fields, publishes and accepts a guest reply", async () => {
+const {
+  requestRateKey,
+}: typeof import("../requests/request-digests.js") = require("../../../dist/modules/requests/request-digests.js");
+
+test.each(["green-garden-v1", "romantic-v1"] as const)("%s saves and reopens its fields, publishes and accepts a guest reply", async (version) => {
   const url = process.env.POVOD_TEST_DATABASE_URL!;
   await verifyDatabaseTarget(url, "test", process.env.POVOD_TEST_DATABASE);
   vi.stubEnv("WEB_ORIGIN", TEST_ORIGIN);
   vi.stubEnv("PUBLIC_INVITATION_BASE_DOMAIN", "invitations.example.test");
   vi.stubEnv("RSVP_RATE_SECRET", "ab".repeat(32));
+  const rateSecret = randomBytes(32);
+  vi.stubEnv("SERVICE_REQUEST_RATE_SECRET", rateSecret.toString("hex"));
+  const contactPhone = "+1556" + String(randomInt(10000000)).padStart(7, "0");
   const db = createDatabaseClient(url);
   const app = await createApplication();
   const users: string[] = [];
   let projectId: string | undefined;
   let assistedProjectId: string | undefined;
   let requestId: string | undefined;
+  let publicationRequestId: string | undefined;
+  let originalPrice: { priceMinor: number | null; priceVersion: number } | undefined;
   try {
     await app.listen(0, "127.0.0.1");
     const origin = await app.getUrl();
@@ -47,7 +56,8 @@ test("Green Garden saves and reopens its fields, publishes and accepts a guest r
       );
       return csrfHeaders(origin, `povod-session=${token}`);
     }
-    const owner = await session("ADMIN");
+    const admin = await session("ADMIN");
+    const owner = version === "romantic-v1" ? await session("USER") : admin;
     const stranger = await session("USER");
     function write(
       path: string,
@@ -66,7 +76,6 @@ test("Green Garden saves and reopens its fields, publishes and accepts a guest r
         body: JSON.stringify(body),
       });
     }
-    const version = "green-garden-v1";
     const catalog = (await (
       await fetch(origin + "/api/v1/templates?category=wedding")
     ).json()) as TemplateCatalogDto;
@@ -75,7 +84,7 @@ test("Green Garden saves and reopens its fields, publishes and accepts a guest r
     ).toMatchObject({ categoryId: "wedding" });
     const created = await write("/api/v1/projects", "POST", {
       templateVersionId: version,
-      title: "Green Garden QA",
+      title: version + " QA",
     });
     expect(created.status).toBe(201);
     const draft = (await created.json()) as ProjectDto;
@@ -90,10 +99,10 @@ test("Green Garden saves and reopens its fields, publishes and accepts a guest r
       greeting: "Dear friends",
       message: "Come celebrate with us.",
       schedule: [{ time: "15:30", description: "Ceremony in the garden" }],
-      dressText: "Garden colours",
-      palette: ["#006633", "#f0e2d0"],
       gifts: "Your presence is enough.",
-      photo: { mediaId: null, alt: "" },
+      ...(version === "green-garden-v1"
+        ? { dressText: "Garden colours", palette: ["#006633", "#f0e2d0"], photo: { mediaId: null, alt: "" } }
+        : { ceremony: "At 15:30", venue: "The Garden", dressCode: "Pastel", transfer: "Bus at 14:30", signoff: "See you soon" }),
     };
     const input = {
       title: draft.title,
@@ -110,12 +119,49 @@ test("Green Garden saves and reopens its fields, publishes and accepts a guest r
       await fetch(origin + path, { headers: owner })
     ).json()) as ProjectDto;
     expect(reopened.content).toEqual(content);
-    const published = await write(
-      `/api/v1/admin/projects/${projectId}/publish`,
-      "POST",
-      { expectedProjectRevision: reopened.revision },
-    );
-    expect(published.status).toBe(200);
+    if (version === "romantic-v1") {
+      const where = { id: "romantic" };
+      originalPrice = await db.template.findUniqueOrThrow({
+        where,
+        select: { priceMinor: true, priceVersion: true },
+      });
+      const { priceVersion } = await db.template.update({
+        where,
+        data: { priceMinor: 240000, priceVersion: { increment: 1 } },
+      });
+      const submitted = await write("/api/v1/publication-requests", "POST", {
+        projectId,
+        expectedRevision: reopened.revision,
+        expectedPriceVersion: priceVersion,
+        contactName: "Synthetic Romantic owner",
+        phone: contactPhone,
+        contactChannel: "TELEGRAM",
+        contactValue: "@synthetic",
+        privacyConsent: true,
+      });
+      expect(submitted.status).toBe(201);
+      const request = await db.serviceRequest.findFirstOrThrow({ where: { projectId } });
+      publicationRequestId = request.id;
+      const published = await write(
+        `/api/v1/admin/requests/${request.id}/publish`,
+        "POST",
+        {
+          expectedRequestVersion: request.requestVersion,
+          expectedProjectRevision: reopened.revision,
+          expectedPriceVersion: priceVersion,
+          slug: `romantic-${randomUUID()}`,
+        },
+        admin,
+      );
+      expect(published.status).toBe(201);
+    } else {
+      const published = await write(
+        `/api/v1/admin/projects/${projectId}/publish`,
+        "POST",
+        { expectedProjectRevision: reopened.revision },
+      );
+      expect(published.status).toBe(200);
+    }
     const publication = await db.publication.findUniqueOrThrow({
       where: { projectId },
     });
@@ -129,6 +175,7 @@ test("Green Garden saves and reopens its fields, publishes and accepts a guest r
       templateVersionId: version,
       rsvp: { schema: "garden-v1" },
     });
+    if (version === "romantic-v1") expect(snapshot.cover).toBeNull();
     const reply = await write(
       guestPath + "/rsvp",
       "POST",
@@ -168,7 +215,7 @@ test("Green Garden saves and reopens its fields, publishes and accepts a guest r
     expect(
       (await write(assistedPath, "POST", assistedInput, stranger)).status,
     ).toBe(403);
-    const assistedResponse = await write(assistedPath, "POST", assistedInput);
+    const assistedResponse = await write(assistedPath, "POST", assistedInput, admin);
     expect(assistedResponse.status).toBe(200);
     const assisted = (await assistedResponse.json()) as ProjectDto;
     assistedProjectId = assisted.id;
@@ -176,7 +223,7 @@ test("Green Garden saves and reopens its fields, publishes and accepts a guest r
       title: assisted.title,
       expectedRevision: assisted.revision,
       content,
-    });
+    }, admin);
     expect(assistedSaved.status).toBe(200);
     expect(((await assistedSaved.json()) as ProjectDto).content).toEqual(
       content,
@@ -191,6 +238,15 @@ test("Green Garden saves and reopens its fields, publishes and accepts a guest r
   } finally {
     await app.close();
     try {
+      if (originalPrice) {
+        await db.template.update({ where: { id: "romantic" }, data: originalPrice });
+        await db.serviceRequestRateLimit.deleteMany({
+          where: { key: { in: [
+            requestRateKey(rateSecret, "ip", "127.0.0.1"),
+            requestRateKey(rateSecret, "phone", contactPhone),
+          ] } },
+        });
+      }
       if (requestId) {
         await db.serviceRequest.delete({ where: { id: requestId } });
       }
@@ -204,9 +260,11 @@ test("Green Garden saves and reopens its fields, publishes and accepts a guest r
         if (publication) {
           const publicationId = publication.id;
           await db.rsvpResponse.deleteMany({ where: { publicationId } });
+          await db.publicationReceipt.deleteMany({ where: { publicationId } });
           await db.publicationSnapshot.deleteMany({ where: { publicationId } });
           await db.publication.delete({ where: { id: publicationId } });
         }
+        if (publicationRequestId) await db.serviceRequest.delete({ where: { id: publicationRequestId } });
         await db.project.delete({ where: { id: projectId } });
       }
       await db.user.deleteMany({ where: { id: { in: users } } });

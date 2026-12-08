@@ -1,3 +1,4 @@
+import { RomanticInvitation } from "@entities/invitation/ui/romantic/invitation";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { cache } from "react";
@@ -92,6 +93,19 @@ export async function GuestInvitationPage({ slug }: { slug: string }) {
       </main>
     );
   if (!rsvp) notFound();
+  if ("ceremony" in content) {
+    if (invitation.templateVersionId !== "romantic-v1") notFound();
+    return (
+      <main>
+        <RomanticInvitation
+          content={content}
+          reply={
+            <GuestRsvp slug={slug} schema={rsvp} locale={content.locale} />
+          }
+        />
+      </main>
+    );
+  }
   if ("schedule" in content) {
     if (invitation.templateVersionId !== "green-garden-v1") notFound();
     return (

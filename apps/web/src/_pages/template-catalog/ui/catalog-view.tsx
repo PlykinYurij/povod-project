@@ -1,3 +1,4 @@
+import { TemplateDescription } from "@entities/template/description";
 import Link from "next/link";
 import type messages from "@shared/i18n/ru.json";
 import type { Locale } from "@shared/config/locale";
@@ -115,7 +116,11 @@ function CatalogContent({
               {categoryTitles.get(template.categoryId)}
             </p>
             <h2>{template.title}</h2>
-            <p>{labels.description}</p>
+            <TemplateDescription
+              templateId={template.templateId}
+              romantic={labels.romanticDescription}
+              fallback={labels.description}
+            />
             {!template.demoOnly && (
               <p>
                 {template.price === null

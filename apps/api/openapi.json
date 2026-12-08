@@ -4399,7 +4399,7 @@
   "info": {
     "title": "Повод API",
     "description": "",
-    "version": "0.32.0",
+    "version": "0.33.0",
     "contact": {}
   },
   "tags": [],
@@ -6022,6 +6022,101 @@
           "photo"
         ]
       },
+      "RomanticScheduleDto": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "time",
+          "description"
+        ]
+      },
+      "RomanticContentDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ru",
+              "en"
+            ]
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "secondName": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "greeting": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "schedule": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RomanticScheduleDto"
+            }
+          },
+          "ceremony": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "venue": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "dressCode": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "transfer": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "gifts": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "signoff": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "locale",
+          "firstName",
+          "secondName",
+          "date",
+          "greeting",
+          "message",
+          "schedule",
+          "ceremony",
+          "venue",
+          "dressCode",
+          "transfer",
+          "gifts",
+          "signoff"
+        ]
+      },
       "ProjectDto": {
         "type": "object",
         "properties": {
@@ -6087,6 +6182,9 @@
               },
               {
                 "$ref": "#/components/schemas/GreenGardenContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/RomanticContentDto"
               }
             ]
           }
@@ -6129,6 +6227,9 @@
               },
               {
                 "$ref": "#/components/schemas/GreenGardenContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/RomanticContentDto"
               }
             ]
           },
@@ -7026,7 +7127,8 @@
               "birthday-confetti-v1",
               "birthday-anniversary-v1",
               "olive-letter-v1",
-              "green-garden-v1"
+              "green-garden-v1",
+              "romantic-v1"
             ]
           },
           "snapshotId": {
@@ -7052,6 +7154,9 @@
               },
               {
                 "$ref": "#/components/schemas/GreenGardenContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/RomanticContentDto"
               }
             ]
           },

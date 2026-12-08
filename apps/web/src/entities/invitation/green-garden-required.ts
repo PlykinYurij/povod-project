@@ -2,7 +2,10 @@ import type { GreenGardenContentDto } from "@shared/api";
 
 export function greenGardenMissingFields(
   title: string,
-  content: GreenGardenContentDto,
+  content: Pick<
+    GreenGardenContentDto,
+    "firstName" | "secondName" | "date" | "schedule"
+  >,
   locale: "ru" | "en",
 ) {
   const ru = locale === "ru";

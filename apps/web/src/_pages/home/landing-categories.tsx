@@ -10,6 +10,7 @@ import styles from "./landing-categories.module.css";
 async function CategoryOptions() {
   const locale = parseLocale(await getLocale());
   const t = await getTranslations("Home.categories");
+  const catalog = await getTranslations("TemplateCatalog");
   const state = await loadCatalog(locale);
 
   if (state.kind === "unavailable" || state.categories.length === 0) {
@@ -30,7 +31,12 @@ async function CategoryOptions() {
       categories={state.categories}
       label={t("label")}
       templates={state.items}
-      labels={{ view: t("view"), order: t("order"), empty: t("emptyCategory") }}
+      labels={{
+        view: t("view"),
+        order: t("order"),
+        empty: t("emptyCategory"),
+        romantic: catalog("romanticDescription"),
+      }}
     />
   );
 }

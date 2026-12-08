@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import type { TemplateCategoryDto, TemplateSummaryDto } from "@shared/api";
-import { TemplateShowcase } from "./template-showcase";
+import { TemplateShowcase, type ShowcaseLabels } from "./template-showcase";
 import styles from "./landing-categories.module.css";
 
 export function CategoryPicker({
@@ -14,7 +14,7 @@ export function CategoryPicker({
   categories: readonly TemplateCategoryDto[];
   label: string;
   templates: readonly TemplateSummaryDto[];
-  labels: { view: string; order: string; empty: string };
+  labels: ShowcaseLabels;
 }) {
   const id = useId();
   const [selectedId, setSelectedId] = useState(categories[0]?.id ?? "");

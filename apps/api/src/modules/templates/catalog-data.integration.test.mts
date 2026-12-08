@@ -179,6 +179,7 @@ test("categories are localized and filtering returns only the selected designs",
     "green-garden",
     "olive-letter",
     "quiet-garden",
+    "romantic",
     "vdvoem",
   ]);
   expect(ru.items.find(({ templateId }) => templateId === "quiet-garden")).toMatchObject({
@@ -247,7 +248,7 @@ test.each(["template", "version", "category"])(
         data: { active: false },
       });
     expect(templateIds((await catalog()).items)).toEqual(
-      hidden === "category" ? ["anniversary", "confetti"] : ["anniversary", "confetti", "green-garden", "olive-letter", "vdvoem"],
+      hidden === "category" ? ["anniversary", "confetti"] : ["anniversary", "confetti", "green-garden", "olive-letter", "romantic", "vdvoem"],
     );
     expect((await create(user.cookie)).status).toBe(404);
     const replay = await create(user.cookie, key);
@@ -284,6 +285,7 @@ test("a DB row cannot enable an unknown renderer or schema", async () => {
     "confetti",
     "green-garden",
     "olive-letter",
+    "romantic",
     "vdvoem",
   ]);
   expect((await create(user.cookie)).status).toBe(404);
