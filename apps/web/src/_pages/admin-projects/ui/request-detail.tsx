@@ -124,8 +124,10 @@ export function RequestDetail({ requestId }: { requestId: string }) {
             {record.kind === "ASSISTANCE" &&
               !record.hasAccount &&
               project &&
-              ((project.templateVersionId === "wedding-garden-v1" &&
-                "program" in project.content) ||
+              ((project.templateVersionId === "olive-letter-v1" &&
+                "letter_1" in project.content) ||
+                (project.templateVersionId === "wedding-garden-v1" &&
+                  "program" in project.content) ||
                 (project.templateVersionId === "wedding-together-v1" &&
                   "photo" in project.content &&
                   "names" in project.content) ||
@@ -141,8 +143,10 @@ export function RequestDetail({ requestId }: { requestId: string }) {
                 />
               )}
             {project &&
-            ((project.templateVersionId === "wedding-garden-v1" &&
-              "program" in project.content) ||
+            ((project.templateVersionId === "olive-letter-v1" &&
+              "letter_1" in project.content) ||
+              (project.templateVersionId === "wedding-garden-v1" &&
+                "program" in project.content) ||
               (project.templateVersionId === "wedding-together-v1" &&
                 "photo" in project.content &&
                 "names" in project.content) ||

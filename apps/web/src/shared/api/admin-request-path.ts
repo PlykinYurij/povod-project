@@ -3,6 +3,10 @@ import { isProjectId } from "@shared/config/project-navigation";
 const ROOT = "/api/v1/admin/requests";
 const PROJECTS = "/api/v1/admin/projects/";
 
+export function isAdminProjectPublishPath(path: string): boolean {
+  return isAdminProjectActionPath(path, "/publish");
+}
+
 export function isAdminProjectUnpublishPath(path: string): boolean {
   return isAdminProjectActionPath(path, "/unpublish");
 }

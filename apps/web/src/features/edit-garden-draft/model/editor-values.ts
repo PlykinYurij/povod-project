@@ -31,7 +31,7 @@ export const copyLimits = {
 } satisfies Record<keyof GardenCopyDto, number>;
 
 export function toEditorValues(project: ProjectDto): GardenEditorValues {
-  if (!("program" in project.content))
+  if (!("program" in project.content) || "letter_1" in project.content)
     throw new Error("Unexpected invitation schema for the Garden editor");
   const { program, ...content } = project.content;
   return {

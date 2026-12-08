@@ -45,10 +45,10 @@ afterAll(async () => {
   vi.unstubAllEnvs();
 });
 
-async function fixture() {
+async function fixture(templateVersionId = "wedding-garden-v1") {
   const project = await db.project.create({
     data: {
-      templateVersionId: "wedding-garden-v1",
+      templateVersionId,
       title: "Synthetic RSVP",
       content: {},
       creationKeyHash: "a".repeat(64),
@@ -82,6 +82,14 @@ async function fixture() {
     body: { formVersionId, name: "Гость", attendance: "yes", companions: 2 },
   };
 }
+
+test("Olive Letter rejects form reads and submissions without storing responses", async () => {
+  const { path, body, publicationId } = await fixture("olive-letter-v1");
+  await expectError(await fetch(path), 404, "INVITATION_UNAVAILABLE");
+  await expectError(await submit(path, body), 404, "INVITATION_UNAVAILABLE");
+  expect(await db.rsvpResponse.count({ where: { publicationId } })).toBe(0);
+  expect(await db.rsvpRateLimit.count({ where: { publicationId } })).toBe(0);
+});
 
 function submit(path: string, body: unknown, key: string = randomUUID()) {
   return fetch(path, {

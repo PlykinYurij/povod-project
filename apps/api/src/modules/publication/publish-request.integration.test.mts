@@ -191,6 +191,78 @@ async function expectError(response: Response, status: number, code: string) {
   return payload.error;
 }
 
+test("direct publishing is limited to the admin's own draft and replays its original address", async () => {
+  const owner = await user("ADMIN");
+  const normalUser = await user();
+  const { project, request } = await fixture(owner.id);
+  const direct = (headers: Record<string, string>, revision = project!.revision) =>
+    fetch(`${origin}/api/v1/admin/projects/${project!.id}/publish`, {
+      method: "POST",
+      headers: { ...headers, Origin: TEST_ORIGIN, "Content-Type": "application/json" },
+      body: JSON.stringify({ expectedProjectRevision: revision }),
+    });
+
+  await expectError(await direct(normalUser.headers), 403, "ADMIN_REQUIRED");
+  await expectError(await direct(admin), 404, "PROJECT_NOT_FOUND");
+  await expectError(await direct(owner.headers), 409, "REQUEST_STATE_CONFLICT");
+  await db.serviceRequest.delete({ where: { id: request.id } });
+  await expectError(await direct(owner.headers, project!.revision + 1), 409, "REVISION_CONFLICT");
+
+  const [first, repeated] = await Promise.all([direct(owner.headers), direct(owner.headers)]);
+  expect(first.status).toBe(200);
+  expect(repeated.status).toBe(200);
+  const publication = await db.publication.findUniqueOrThrow({
+    where: { projectId: project!.id },
+    include: { snapshots: true },
+  });
+  expect(publication.snapshots).toHaveLength(1);
+  const expected = { url: `https://${publication.slug}.${DOMAIN}/` };
+  expect(await first.json()).toEqual(expected);
+  expect(await repeated.json()).toEqual(expected);
+  const list = await fetch(`${origin}/api/v1/projects`, { headers: owner.headers });
+  expect(list.status).toBe(200);
+  const control = {
+    projectRevision: project!.revision,
+    publicationVersion: publication.version,
+  };
+  expect(await list.json()).toMatchObject({
+    items: expect.arrayContaining([
+      expect.objectContaining({
+        id: project!.id,
+        publicationUrl: expected.url,
+        publicationControl: control,
+      }),
+    ]),
+  });
+  const summary = async () => {
+    const response = await fetch(`${origin}/api/v1/projects`, { headers: owner.headers });
+    expect(response.status).toBe(200);
+    const { items } = (await response.json()) as import("../projects/project.dto.js").ProjectListDto;
+    return items.find(({ id }) => id === project!.id);
+  };
+  await db.user.update({ where: { id: owner.id }, data: { role: "USER" } });
+  expect(await summary()).not.toHaveProperty("publicationControl");
+  await db.user.update({ where: { id: owner.id }, data: { role: "ADMIN" } });
+  const removed = await fetch(`${origin}/api/v1/admin/projects/${project!.id}/unpublish`, {
+    method: "POST",
+    headers: {
+      ...owner.headers,
+      Origin: TEST_ORIGIN,
+      "Idempotency-Key": randomUUID(),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      expectedProjectRevision: control.projectRevision,
+      expectedPublicationVersion: control.publicationVersion,
+      mode: "PAUSE_PERIOD",
+      reason: "Synthetic test",
+    }),
+  });
+  expect(removed.status).toBe(200);
+  expect(await summary()).toMatchObject({ canEditDraft: true });
+  expect(await summary()).not.toHaveProperty("publicationControl");
+});
+
 test("expiry tombstones only expired running projects and skips locked projects", async () => {
   const owner = await user();
   const expired = await fixture(owner.id);

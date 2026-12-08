@@ -4279,12 +4279,127 @@
           "administration"
         ]
       }
+    },
+    "/api/v1/admin/projects/{id}/publish": {
+      "post": {
+        "operationId": "publishAdminProject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectPublishProjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectPublicationDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "administration"
+        ]
+      }
     }
   },
   "info": {
     "title": "Повод API",
     "description": "",
-    "version": "0.29.0",
+    "version": "0.32.0",
     "contact": {}
   },
   "tags": [],
@@ -4996,6 +5111,23 @@
           "items"
         ]
       },
+      "ProjectPublicationControlDto": {
+        "type": "object",
+        "properties": {
+          "projectRevision": {
+            "type": "number",
+            "minimum": 1
+          },
+          "publicationVersion": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "projectRevision",
+          "publicationVersion"
+        ]
+      },
       "ProjectSummaryDto": {
         "type": "object",
         "properties": {
@@ -5019,6 +5151,13 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "publicationUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "publicationControl": {
+            "$ref": "#/components/schemas/ProjectPublicationControlDto"
           },
           "createdAt": {
             "type": "string",
@@ -5626,6 +5765,169 @@
           "copy"
         ]
       },
+      "OliveLetterStageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "arrival",
+              "ceremony",
+              "photos",
+              "dinner",
+              "dancing"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "time": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "id",
+          "enabled",
+          "time",
+          "title",
+          "description"
+        ]
+      },
+      "OliveLetterContentDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ru",
+              "en"
+            ]
+          },
+          "letter_1": {
+            "type": "string",
+            "maxLength": 1
+          },
+          "letter_2": {
+            "type": "string",
+            "maxLength": 1
+          },
+          "name_1": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "name_2": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "invitation_text": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "welcome_text": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "greeting": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "signOff": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "guestArrivalTime": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "venue": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "mapUrl": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "programTitle": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "program": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OliveLetterStageDto"
+            }
+          },
+          "dressTitle": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "dressText": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "palette": {
+            "minItems": 4,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "giftsTitle": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "giftsText": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "photo": {
+            "$ref": "#/components/schemas/AnniversaryPhotoDto"
+          }
+        },
+        "required": [
+          "locale",
+          "letter_1",
+          "letter_2",
+          "name_1",
+          "name_2",
+          "date",
+          "invitation_text",
+          "welcome_text",
+          "greeting",
+          "message",
+          "signOff",
+          "guestArrivalTime",
+          "venue",
+          "mapUrl",
+          "programTitle",
+          "program",
+          "dressTitle",
+          "dressText",
+          "palette",
+          "giftsTitle",
+          "giftsText",
+          "photo"
+        ]
+      },
       "ProjectDto": {
         "type": "object",
         "properties": {
@@ -5649,6 +5951,13 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "publicationUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "publicationControl": {
+            "$ref": "#/components/schemas/ProjectPublicationControlDto"
           },
           "createdAt": {
             "type": "string",
@@ -5675,6 +5984,9 @@
               },
               {
                 "$ref": "#/components/schemas/AnniversaryContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/OliveLetterContentDto"
               }
             ]
           }
@@ -5711,6 +6023,9 @@
               },
               {
                 "$ref": "#/components/schemas/AnniversaryContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/OliveLetterContentDto"
               }
             ]
           },
@@ -6606,7 +6921,8 @@
               "wedding-garden-v1",
               "wedding-together-v1",
               "birthday-confetti-v1",
-              "birthday-anniversary-v1"
+              "birthday-anniversary-v1",
+              "olive-letter-v1"
             ]
           },
           "snapshotId": {
@@ -6626,6 +6942,9 @@
               },
               {
                 "$ref": "#/components/schemas/AnniversaryContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/OliveLetterContentDto"
               }
             ]
           },
@@ -6639,7 +6958,13 @@
             ]
           },
           "rsvp": {
-            "$ref": "#/components/schemas/PublicRsvpFormDto"
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicRsvpFormDto"
+              }
+            ]
           }
         },
         "required": [
@@ -6768,6 +7093,30 @@
           "status",
           "expiresAt",
           "remainingMs"
+        ]
+      },
+      "DirectPublishProjectDto": {
+        "type": "object",
+        "properties": {
+          "expectedProjectRevision": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "expectedProjectRevision"
+        ]
+      },
+      "DirectPublicationDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
         ]
       }
     }

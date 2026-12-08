@@ -4,6 +4,13 @@ import { isProjectId } from "@shared/config/project-navigation";
 
 const noStore = "no-store";
 const robots = "noindex, nofollow";
+const oliveLetterAssets = new Set([
+  "/olive-letter/branch.webp",
+  "/olive-letter/cormorant.ttf",
+  "/olive-letter/details-sprig.webp",
+  "/olive-letter/flowering-stem.svg",
+  "/olive-letter/marck.ttf",
+]);
 
 export function proxy(request: NextRequest) {
   const surface = publicationSurface(request.headers.get("host"));
@@ -13,7 +20,8 @@ export function proxy(request: NextRequest) {
   if (surface.kind === "guest" && method === "POST" && path === "/rsvp")
     return NextResponse.next();
   if (surface.kind === "guest" && (method === "GET" || method === "HEAD")) {
-    if (path.startsWith("/_next/static/")) return NextResponse.next();
+    if (path.startsWith("/_next/static/") || oliveLetterAssets.has(path))
+      return NextResponse.next();
     if (
       path === "/" ||
       (path.startsWith("/cover/") && isProjectId(path.slice(7)))

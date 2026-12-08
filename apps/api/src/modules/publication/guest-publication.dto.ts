@@ -20,6 +20,6 @@ export class GuestPublicationDto {
   @ApiProperty(templateContentSchema) content!: TemplateContent;
   @ApiProperty({ type: GuestCoverDto, nullable: true })
   cover!: GuestCoverDto | null;
-  @ApiProperty({ type: PublicRsvpFormDto })
-  rsvp!: PublicRsvpFormDto;
+  @ApiProperty({ type: PublicRsvpFormDto, nullable: true })
+  rsvp!: PublicRsvpFormDto | null;
 }

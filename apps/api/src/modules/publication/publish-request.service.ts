@@ -14,8 +14,15 @@ import {
   templatePhoto,
   templateValidators,
 } from "../templates/template-content";
-import { lockPublicationContext } from "./publication-locks";
-import { readPublicationClock, unexpiredPublication } from "./publication-lifecycle";
+import {
+  lockProject,
+  lockPublicationContext,
+  lockPublicationUsers,
+} from "./publication-locks";
+import {
+  readPublicationClock,
+  unexpiredPublication,
+} from "./publication-lifecycle";
 import { publicationUrl } from "./publication-address";
 import {
   toPublicationReceipt,
@@ -28,6 +35,75 @@ const ACTIVE_PUBLICATION_LIMIT = 2;
 @Injectable()
 export class PublishRequestService {
   constructor(private readonly database: DatabaseService) {}
+
+  async publishOwnDraft(actorId: string, projectId: string, revision: number) {
+    return this.database.getClient().$transaction(
+      async (tx) => {
+        await lockPublicationUsers(tx, actorId, actorId);
+        await lockProject(tx, projectId);
+        const project = await tx.project.findFirst({
+          where: { id: projectId, ownerId: actorId, deletedAt: null },
+          include: {
+            publication: {
+              include: {
+                snapshots: {
+                  select: {
+                    projectRevision: true,
+                    receipt: { select: { requestId: true } },
+                  },
+                  take: 2,
+                },
+              },
+            },
+          },
+        });
+        if (!project)
+          throw new ApiError(404, "PROJECT_NOT_FOUND", "Проект не найден");
+
+        const now = await readPublicationClock(tx);
+        if (project.firstPublishedAt) {
+          const published = project.publication;
+          if (
+            published?.visible &&
+            published.version === 1 &&
+            published.expiresAt > now &&
+            published.snapshots.length === 1 &&
+            published.snapshots[0]?.projectRevision === revision &&
+            published.snapshots[0].receipt === null
+          ) {
+            return { url: publicationUrl(published.slug) };
+          }
+          throw new ApiError(
+            409,
+            "ALREADY_PUBLISHED",
+            "Проект уже публиковался",
+          );
+        }
+        if (project.revision !== revision)
+          throw new ApiError(409, "REVISION_CONFLICT", "Проект изменился");
+        if (
+          await tx.serviceRequest.findFirst({
+            where: { projectId, status: { in: ["NEW", "IN_PROGRESS"] } },
+            select: { id: true },
+          })
+        ) {
+          throw new ApiError(
+            409,
+            "REQUEST_STATE_CONFLICT",
+            "Проект связан с открытой заявкой",
+          );
+        }
+
+        const draft = await completeProjectDraft(tx, project);
+        await assertOwnerSlot(tx, actorId, now);
+        const slug = `invite-${randomUUID()}`;
+        const url = publicationUrl(slug);
+        await writeFirstPublication(tx, project, draft.content, slug, now);
+        return { url };
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
+  }
 
   async publish(
     actorId: string,
@@ -72,32 +148,14 @@ export class PublishRequestService {
         const now = await readPublicationClock(tx);
         if (project.ownerId !== null)
           await assertOwnerSlot(tx, project.ownerId, now);
-        const expiresAt = new Date(now.getTime() + PUBLICATION_DURATION_MS);
-        const publicationId = randomUUID();
-        const inserted = await tx.$executeRaw`
-        INSERT INTO publications (id, project_id, slug, visible, expires_at)
-        VALUES (${publicationId}::uuid, ${project.id}::uuid, ${input.slug}, true, ${expiresAt})
-        ON CONFLICT (slug) DO NOTHING
-      `;
-        if (inserted !== 1) {
-          throw new ApiError(409, "SLUG_TAKEN", "Это имя адреса уже занято", [
-            { path: "slug", code: "UNAVAILABLE" },
-          ]);
-        }
-        const snapshot = await tx.publicationSnapshot.create({
-          data: {
-            publicationId,
-            projectRevision: project.revision,
-            content: jsonContent(draft.content),
-            formSchema: "garden_v1",
-            createdAt: now,
-          },
-          select: { id: true },
-        });
-        await tx.project.update({
-          where: { id: project.id },
-          data: { firstPublishedAt: now },
-        });
+        const { expiresAt, publicationId, snapshot } =
+          await writeFirstPublication(
+            tx,
+            project,
+            draft.content,
+            input.slug,
+            now,
+          );
         const completed = await tx.serviceRequest.update({
           where: { id: requestId },
           data: { status: "COMPLETED", requestVersion: { increment: 1 } },
@@ -165,6 +223,13 @@ async function validateReviewedDraft(
       "Откройте актуальную стоимость заявки",
     );
   }
+  return completeProjectDraft(tx, project);
+}
+
+async function completeProjectDraft(
+  tx: Prisma.TransactionClient,
+  project: Project,
+) {
   const draft = templateValidators(project.templateVersionId).complete({
     templateVersionId: project.templateVersionId,
     title: project.title,
@@ -181,7 +246,10 @@ async function assertOwnerSlot(
 ) {
   // A hidden publication with remaining time still occupies a slot.
   const used = await tx.publication.count({
-    where: { ...unexpiredPublication(now), project: { ownerId, deletedAt: null } },
+    where: {
+      ...unexpiredPublication(now),
+      project: { ownerId, deletedAt: null },
+    },
   });
   if (used >= ACTIVE_PUBLICATION_LIMIT) {
     throw new ApiError(
@@ -190,4 +258,40 @@ async function assertOwnerSlot(
       "Оба места публикации заняты",
     );
   }
+}
+
+async function writeFirstPublication(
+  tx: Prisma.TransactionClient,
+  project: Project,
+  content: Parameters<typeof jsonContent>[0],
+  slug: string,
+  now: Date,
+) {
+  const expiresAt = new Date(now.getTime() + PUBLICATION_DURATION_MS);
+  const publicationId = randomUUID();
+  const inserted = await tx.$executeRaw`
+  INSERT INTO publications (id, project_id, slug, visible, expires_at)
+  VALUES (${publicationId}::uuid, ${project.id}::uuid, ${slug}, true, ${expiresAt})
+  ON CONFLICT (slug) DO NOTHING
+      `;
+  if (inserted !== 1) {
+    throw new ApiError(409, "SLUG_TAKEN", "Это имя адреса уже занято", [
+      { path: "slug", code: "UNAVAILABLE" },
+    ]);
+  }
+  const snapshot = await tx.publicationSnapshot.create({
+    data: {
+      publicationId,
+      projectRevision: project.revision,
+      content: jsonContent(content),
+      formSchema: "garden_v1",
+      createdAt: now,
+    },
+    select: { id: true },
+  });
+  await tx.project.update({
+    where: { id: project.id },
+    data: { firstPublishedAt: now },
+  });
+  return { expiresAt, publicationId, snapshot };
 }

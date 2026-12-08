@@ -28,12 +28,27 @@ export class ProjectsService {
   ) {}
 
   async list(ownerId: string) {
-    const projects = await this.database.getClient().project.findMany({
-      where: { ownerId, deletedAt: null },
-      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
-      include: { publication: { select: publicationLifecycleFields } },
-    });
-    return { items: projects.map(projectSummary) };
+    const client = this.database.getClient();
+    const [owner, projects] = await Promise.all([
+      client.user.findUnique({
+        where: { id: ownerId },
+        select: { role: true },
+      }),
+      client.project.findMany({
+        where: { ownerId, deletedAt: null },
+        orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+        include: {
+          publication: {
+            select: { ...publicationLifecycleFields, slug: true },
+          },
+        },
+      }),
+    ]);
+    return {
+      items: projects.map((project) =>
+        projectSummary(project, owner?.role === "ADMIN"),
+      ),
+    };
   }
 
   async get(ownerId: string, id: string) {

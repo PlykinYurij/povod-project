@@ -1,0 +1,212 @@
+.section {
+  padding: clamp(2.75rem, 7vw, 5rem) var(--landing-gutter);
+  border-block-start: 1px solid var(--landing-line);
+  text-align: center;
+}
+
+.picker {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0.25rem;
+  border: 0;
+}
+
+.pill span,
+.select {
+  display: grid;
+  place-items: center;
+  min-block-size: 2.75rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--landing-line);
+  border-radius: 999px;
+  color: var(--landing-ink);
+  background: #fcfaf6;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.pill input:checked + span {
+  border-color: var(--landing-button);
+  color: var(--landing-button-text);
+  background: var(--landing-button);
+}
+
+.pill input:focus-visible + span,
+.select:focus-visible {
+  outline: 2px solid var(--landing-ink);
+  outline-offset: 3px;
+}
+
+.mobile {
+  display: none;
+}
+
+.showcase {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.75rem, 3vw, 2rem);
+  inline-size: min(100%, 66rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  min-inline-size: 0;
+}
+
+.phone {
+  position: relative;
+  aspect-ratio: 1 / 1.94;
+  inline-size: min(100%, 10rem);
+  margin-inline: auto;
+  overflow: hidden;
+  border: 0.3rem solid #231e1a;
+  border-radius: clamp(0.9rem, 3vw, 1.75rem);
+  background: #fcfaf6;
+  box-shadow:
+    0 0 0 1px var(--landing-line),
+    0 5px 12px rgb(48 37 31 / 14%);
+}
+
+.phone::after {
+  position: absolute;
+  inset: 0.25rem 32% auto;
+  border-radius: 999px;
+  block-size: 0.35rem;
+  background: #231e1a;
+  content: "";
+}
+
+.screen {
+  object-fit: cover;
+  object-position: center top;
+}
+
+.cardTitle {
+  margin: 0.85rem 0 0.6rem;
+  font: 400 clamp(1rem, 2.45vw, 1.35rem) / 1.2 var(--landing-display-font);
+  overflow-wrap: anywhere;
+}
+
+.cardTitle a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.cardTitle a:hover {
+  text-decoration: underline;
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.cardActions a {
+  display: grid;
+  place-items: center;
+  min-block-size: 2.75rem;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid var(--landing-line);
+  border-radius: 0.55rem;
+  color: var(--landing-ink);
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+
+.cardActions a:last-child {
+  border-color: var(--landing-button);
+  color: var(--landing-button-text);
+  background: var(--landing-button);
+}
+
+.action {
+  color: var(--landing-ink);
+  font-weight: 600;
+  text-underline-offset: 0.25em;
+}
+
+.status {
+  color: var(--landing-muted);
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 46rem) {
+  .showcase {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cardActions {
+    display: grid;
+  }
+
+  .pills {
+    display: none;
+  }
+
+  .mobile {
+    position: relative;
+    display: block;
+    inline-size: min(100%, 22rem);
+  }
+
+  .mobile::before,
+  .mobile::after {
+    position: absolute;
+    inset-block-start: 50%;
+    content: "";
+    pointer-events: none;
+  }
+
+  .mobile::before {
+    inset-inline-end: 0.75rem;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    border-radius: 50%;
+    background: var(--landing-background);
+    transform: translateY(-50%);
+  }
+
+  .mobile::after {
+    inset-inline-end: 1.375rem;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border: solid var(--landing-button);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-70%) rotate(45deg);
+  }
+
+  .select {
+    display: block;
+    appearance: none;
+    inline-size: 100%;
+    min-block-size: 3.25rem;
+    padding-inline: 1.125rem 3.5rem;
+    border-radius: 1rem;
+    box-shadow: 0 2px 6px rgb(48 37 31 / 6%);
+    font: inherit;
+    font-weight: 500;
+  }
+}

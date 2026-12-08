@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import {
   createPublicationRequest,
+  useGetAdminAccess,
   useGetProjectPublicationRequest,
   type TemplatePriceDto,
 } from "@shared/api";
@@ -29,6 +31,8 @@ export function PublicationRequestPanel({
 }) {
   const t = useTranslations("Requests");
   const locale = useLocale();
+  const adminAccess = useGetAdminAccess({ query: { retry: false } });
+  const admin = useTranslations("AdminRequests");
   const state = useGetProjectPublicationRequest(projectId, {
     query: {
       retry: false,
@@ -83,6 +87,11 @@ export function PublicationRequestPanel({
               <Text>{t("editedAfter")}</Text>
             )}
             <Text>{t("quotedPrice", { price: priceText(open.price) })}</Text>
+            {adminAccess.data?.role === "ADMIN" && (
+              <Button component={Link} href="/admin/projects" variant="light">
+                {admin("heading")}
+              </Button>
+            )}
           </Stack>
         </Alert>
       )}

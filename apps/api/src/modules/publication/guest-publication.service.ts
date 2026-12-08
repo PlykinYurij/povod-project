@@ -9,7 +9,7 @@ import {
   templateValidators,
   withPublicPhoto,
 } from "../templates/template-content";
-import { describeRsvpForm } from "../rsvp/rsvp-form";
+import { describeRsvpForm, supportsGuestRsvp } from "../rsvp/rsvp-form";
 import {
   activePublicationBySlug,
   invitationUnavailable,
@@ -34,7 +34,9 @@ export class GuestPublicationService {
       snapshotId: snapshot.id,
       content: withPublicPhoto(snapshot.content, cover ? snapshot.id : null),
       cover: cover ? { width: cover.width, height: cover.height } : null,
-      rsvp: describeRsvpForm(snapshot.id, snapshot.formSchema),
+      rsvp: supportsGuestRsvp(snapshot.templateVersionId)
+        ? describeRsvpForm(snapshot.id, snapshot.formSchema)
+        : null,
     };
   }
 

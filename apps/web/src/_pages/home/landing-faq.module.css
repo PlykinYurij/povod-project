@@ -1,0 +1,97 @@
+@font-face {
+  font-family: "Povod Manrope";
+  src: url("/landing/fonts/manrope.ttf") format("truetype");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+.section {
+  padding: clamp(2.75rem, 7vw, 5rem) var(--landing-gutter);
+  border-block-start: 1px solid var(--landing-line);
+  background: #fcfaf6;
+  font-family: "Povod Manrope", system-ui, sans-serif;
+}
+
+.questions {
+  max-inline-size: 46rem;
+  margin-inline: auto;
+  border-block-end: 1px solid var(--landing-line);
+}
+
+.item {
+  border-block-start: 1px solid var(--landing-line);
+}
+
+.question {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1rem;
+  align-items: center;
+  gap: 1rem;
+  min-block-size: 3rem;
+  padding: 0.875rem 0.25rem;
+  list-style: none;
+  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.018em;
+  cursor: pointer;
+}
+
+.question::-webkit-details-marker {
+  display: none;
+}
+
+.item[open] .question {
+  color: #804b39;
+}
+
+.question:focus-visible {
+  outline: 2px solid var(--landing-button);
+  outline-offset: -2px;
+  border-radius: 0.25rem;
+}
+
+.icon {
+  position: relative;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  color: var(--landing-muted);
+}
+
+.icon::before,
+.icon::after {
+  position: absolute;
+  inset: 50% 0 auto;
+  border-block-start: 1px solid currentColor;
+  content: "";
+}
+
+.icon::after {
+  transform: rotate(90deg);
+}
+
+.item[open] .icon::after {
+  display: none;
+}
+
+.answer {
+  padding: 0 1.5rem 1rem 0.25rem;
+  color: var(--landing-muted);
+  font-size: clamp(0.95rem, 1.6vw, 1.05rem);
+  font-weight: 400;
+  line-height: 1.7;
+}
+
+.answer p,
+.answer ul {
+  margin: 0;
+}
+
+.answer ul {
+  padding-inline-start: 1.25rem;
+}
+
+.answer li + li {
+  margin-block-start: 0.25rem;
+}

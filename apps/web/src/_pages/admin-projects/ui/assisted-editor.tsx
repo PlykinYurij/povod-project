@@ -8,6 +8,7 @@ import {
   AnniversaryEditor,
   GardenEditor,
   TogetherEditor,
+  OliveLetterEditor,
 } from "@features/edit-garden-draft";
 import {
   ApiRequestError,
@@ -31,13 +32,15 @@ export function AssistedEditor({
   const [editing, setEditing] = useState(false);
   const cache = useQueryClient();
   const Editor =
-    project.templateVersionId === "birthday-anniversary-v1"
-      ? AnniversaryEditor
-      : project.templateVersionId === "birthday-confetti-v1"
-        ? ConfettiEditor
-        : project.templateVersionId === "wedding-together-v1"
-          ? TogetherEditor
-          : GardenEditor;
+    project.templateVersionId === "olive-letter-v1"
+      ? OliveLetterEditor
+      : project.templateVersionId === "birthday-anniversary-v1"
+        ? AnniversaryEditor
+        : project.templateVersionId === "birthday-confetti-v1"
+          ? ConfettiEditor
+          : project.templateVersionId === "wedding-together-v1"
+            ? TogetherEditor
+            : GardenEditor;
   if (!editing)
     return (
       <Button variant="light" w="fit-content" onClick={() => setEditing(true)}>

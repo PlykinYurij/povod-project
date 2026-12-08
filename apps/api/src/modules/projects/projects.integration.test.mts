@@ -107,7 +107,7 @@ function get(actor: Owner, path: string) {
 }
 type ProjectDto = VersionedProjectDto & { content: GardenContentDto };
 
-test.each(["wedding-together-v1", "birthday-confetti-v1", "birthday-anniversary-v1"])(
+test.each(["wedding-together-v1", "birthday-confetti-v1", "birthday-anniversary-v1", "olive-letter-v1"])(
   "%s draft uses the stored version to validate edits and isolate owners",
   async (version) => {
     const original = await db.templateVersion.findUniqueOrThrow({
@@ -126,6 +126,15 @@ test.each(["wedding-together-v1", "birthday-confetti-v1", "birthday-anniversary-
       const project = (await created.json()) as VersionedProjectDto;
       expect(project.templateVersionId).toBe(version);
       expect(project.content).toMatchObject({ photo: { mediaId: null } });
+      if (version === "olive-letter-v1") {
+        expect(project.content).toMatchObject({
+          letter_1: "",
+          name_1: "",
+          name_2: "",
+          date: "",
+          palette: ["#eee8df", "#cfcdbb", "#929477", "#464b36"],
+        });
+      }
       if (version === "birthday-confetti-v1") {
         expect(project.content).toMatchObject({ celebrantName: "" });
       }

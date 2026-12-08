@@ -7,6 +7,7 @@ import {
   isAdminRequestPublishPath,
   isAdminRequestStatusPath,
   isAdminProjectUnpublishPath,
+  isAdminProjectPublishPath,
   isAdminProjectResumePath,
   assistedProjectMethod,
 } from "./admin-request-path";
@@ -115,6 +116,7 @@ export async function apiFetch<T>(
   const adminRequestStatus = isAdminRequestStatusPath(path);
   const adminPublish = isAdminRequestPublishPath(path);
   const adminUnpublish = isAdminProjectUnpublishPath(path);
+  const directPublish = isAdminProjectPublishPath(path);
   const adminResume = isAdminProjectResumePath(path);
   const assistedMethod = assistedProjectMethod(path);
   const photo = isPrivatePhotoPath(path);
@@ -133,6 +135,7 @@ export async function apiFetch<T>(
       !adminRequestStatus &&
       !adminPublish &&
       !adminUnpublish &&
+      !directPublish &&
       !adminResume &&
       !assistedMethod &&
       !photo &&
@@ -159,7 +162,7 @@ export async function apiFetch<T>(
     throw new Error("Unsupported RSVP dashboard method");
   if (adminRequestStatus && method !== "PATCH")
     throw new Error("Unsupported request status method");
-  if (adminPublish && method !== "POST")
+  if ((adminPublish || directPublish) && method !== "POST")
     throw new Error("Publish only supports POST");
   if (adminUnpublish && method !== "POST")
     throw new Error("Unpublish only supports POST");

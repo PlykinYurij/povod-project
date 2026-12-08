@@ -1,4 +1,6 @@
 import { getSchemaPath } from "@nestjs/swagger";
+import { OLIVE_LETTER_TEMPLATE_VERSION_ID, OliveLetterContentDto } from "./olive-letter/olive-letter-content.dto";
+import { createOliveLetterDraft, validateOliveLetterComplete, validateOliveLetterContent, validateOliveLetterDraft } from "./olive-letter/olive-letter-template";
 import {
   ANNIVERSARY_TEMPLATE_VERSION_ID,
   AnniversaryContentDto,
@@ -44,16 +46,18 @@ export const TEMPLATE_VERSION_IDS = [
   TOGETHER_TEMPLATE_VERSION_ID,
   CONFETTI_TEMPLATE_VERSION_ID,
   ANNIVERSARY_TEMPLATE_VERSION_ID,
+  OLIVE_LETTER_TEMPLATE_VERSION_ID,
 ] as const;
 export type TemplateVersionId = (typeof TEMPLATE_VERSION_IDS)[number];
 export type TemplateContent =
-  GardenContentDto | TogetherContentDto | ConfettiContentDto | AnniversaryContentDto;
+  GardenContentDto | TogetherContentDto | ConfettiContentDto | AnniversaryContentDto | OliveLetterContentDto;
 
 export const templateContentModels = [
   GardenContentDto,
   TogetherContentDto,
   ConfettiContentDto,
   AnniversaryContentDto,
+  OliveLetterContentDto,
 ];
 export const templateContentSchema = {
   oneOf: templateContentModels.map((model) => ({ $ref: getSchemaPath(model) })),
@@ -64,6 +68,8 @@ export function createTemplateDraft(
   version: string,
   title: string,
 ) {
+  if (version === OLIVE_LETTER_TEMPLATE_VERSION_ID)
+    return createOliveLetterDraft(title);
   if (version === ANNIVERSARY_TEMPLATE_VERSION_ID)
     return createAnniversaryDraft(title);
   if (version === CONFETTI_TEMPLATE_VERSION_ID)
@@ -75,6 +81,12 @@ export function createTemplateDraft(
 
 export function templateValidators(version: string) {
   switch (version) {
+    case OLIVE_LETTER_TEMPLATE_VERSION_ID:
+      return {
+        draft: validateOliveLetterDraft,
+        complete: validateOliveLetterComplete,
+        content: validateOliveLetterContent,
+      };
     case ANNIVERSARY_TEMPLATE_VERSION_ID:
       return {
         draft: validateAnniversaryDraft,

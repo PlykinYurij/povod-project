@@ -35,6 +35,7 @@ test("anonymous catalog returns only public metadata from the configured catalog
   expect(body.items.map(({ templateVersionId }) => templateVersionId).sort()).toEqual([
     "birthday-anniversary-v1",
     "birthday-confetti-v1",
+    "olive-letter-v1",
     "wedding-garden-v1",
     "wedding-together-v1",
   ]);

@@ -72,6 +72,7 @@
     "expires": "Period ends {date}"
   },
   "AdminPublish": {
+    "activeRequest": "This project already has a request. Open it in the admin queue.",
     "title": "Publish invitation",
     "description": "Guests will see this version. The 90-day period starts immediately and the project is locked for editing.",
     "slug": "Subdomain name",
@@ -479,16 +480,109 @@
     "greeting": "Hello, {name}!"
   },
   "Home": {
-    "requestHelp": "Need help making an invitation?",
-    "templateDemo": "Browse templates",
-    "eyebrow": "For your special occasions",
-    "title": "Повод",
-    "description": "Invitations that start a celebration.",
-    "detail": "Turn the story of your occasion into an invitation website for your favourite people.",
-    "notice": "Choose a template to create a draft, or ask for help making an invitation.",
-    "action": "Go to your account",
-    "hint": "If you are not signed in, we will open sign-in. You can also create an account or reset your password there.",
-    "footer": "Every great occasion needs a reason."
+    "faqContent": {
+      "heading": "Frequently asked questions",
+      "items": {
+        "payment": {
+          "question": "How does payment work?",
+          "answer": "Pay a ₽200 deposit, then pay the balance once you accept the finished invitation."
+        },
+        "delivery": {
+          "question": "How long does it take?",
+          "answer": "24 hours for a catalog invitation. 3–7 days for a custom invitation."
+        },
+        "rsvp": {
+          "question": "Where will I receive guest responses?",
+          "answer": "The RSVP form can be connected to a Telegram chat or to your email address."
+        },
+        "included": {
+          "question": "Changes included in the template price",
+          "list": [
+            "Replace the image",
+            "Replace the photo",
+            "Edit text in any section",
+            "Change the date, time or venue",
+            "Update the event schedule",
+            "Change the dress code palette",
+            "Edit or add RSVP questions",
+            "Remove any section from the template",
+            "Replace music if it was purchased"
+          ]
+        },
+        "extras": {
+          "question": "What can I add for an extra fee?",
+          "list": [
+            "Additional section — ₽300",
+            "Add music — ₽300",
+            "Change the font — ₽1,000",
+            "Change the text color — ₽1,000",
+            "Change the background color — ₽500",
+            "Add a phone number, messenger or email address to receive responses — ₽300",
+            "Create a personal guest link — ₽300 each"
+          ]
+        },
+        "duration": {
+          "question": "How long is the online invitation active?",
+          "answer": "Your online invitation stays active until the date of your event."
+        },
+        "switchTemplate": {
+          "question": "Can I change my selected template?",
+          "answer": "You can change the template for free before work begins. After the invitation is made, a replacement costs the price of the new template."
+        },
+        "named": {
+          "question": "Can I make personalized invitations?",
+          "answer": "Yes. When you order the main invitation, you can add as many personalized invitations as you like for ₽300 each."
+        },
+        "materials": {
+          "question": "Providing materials and photos for your invitation",
+          "answer": "Please provide the materials required by your chosen template. We can replace the sample copy with yours at no extra charge. If the template includes photos, we use the photos you send as supplied, without editing or compositing."
+        }
+      }
+    },
+    "categories": {
+      "title": "Choose your occasion",
+      "label": "Event category",
+      "view": "View",
+      "order": "Order",
+      "emptyCategory": "There are no templates in this category yet.",
+      "browse": "Open the catalog",
+      "loading": "Loading categories…",
+      "empty": "There are no categories yet.",
+      "unavailable": "Categories are currently unavailable."
+    },
+    "howItWorks": {
+      "title": "How it works",
+      "steps": {
+        "create": {
+          "title": "Create an invitation",
+          "description": "Choose a template, add the date and venue, and request publication."
+        },
+        "share": {
+          "title": "Share the link",
+          "description": "Once published, send the invitation link to guests in any messenger."
+        },
+        "respond": {
+          "title": "Guests respond",
+          "description": "Guests confirm attendance using the link."
+        },
+        "manage": {
+          "title": "Get responses",
+          "description": "Track guest responses in your account."
+        }
+      }
+    },
+    "brand": "Povod",
+    "navigation": "Homepage navigation",
+    "templates": "Templates",
+    "howToOrder": "How to order",
+    "faq": "FAQs",
+    "account": "Account",
+    "consultation": "Consultation",
+    "title": "Online invitations",
+    "titleDetail": "for every celebration",
+    "description": "Invite guests with a single link. They can RSVP in one click.",
+    "action": "Choose a template",
+    "imageAlt": "An example online invitation on a phone screen"
   },
   "Identity": {
     "registrationTitle": "Create an account",

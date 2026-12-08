@@ -7,6 +7,7 @@ import {
   GardenInvitation,
   TogetherInvitation,
 } from "@entities/invitation";
+import { OliveLetterInvitation } from "@entities/invitation/olive-letter";
 import { GuestRsvp } from "@features/guest-rsvp";
 import { ApiRequestError, getGuestPublication } from "@shared/api/server";
 import { getGardenTranslations } from "@shared/i18n/garden";
@@ -26,29 +27,33 @@ export async function guestInvitationMetadata(
 ): Promise<Metadata> {
   const { cover, content, snapshotId } = await readInvitation(slug);
   const title =
-    "celebrant" in content
-      ? content.celebrant.trim()
-      : "celebrantName" in content
-        ? content.celebrantName.trim()
-        : [
-            content.names.first,
-            "photo" in content
-              ? content.copy.separator
-              : content.copy.namesConnector,
-            content.names.second,
-          ]
-            .map((part) => part.trim())
-            .filter(Boolean)
-            .join(" ");
+    "letter_1" in content
+      ? [content.name_1, content.name_2].join(" & ")
+      : "celebrant" in content
+        ? content.celebrant.trim()
+        : "celebrantName" in content
+          ? content.celebrantName.trim()
+          : [
+              content.names.first,
+              "photo" in content
+                ? content.copy.separator
+                : content.copy.namesConnector,
+              content.names.second,
+            ]
+              .map((part) => part.trim())
+              .filter(Boolean)
+              .join(" ");
   const summary =
-    ("celebrant" in content
-      ? content.copy.letter.trim() || content.copy.eyebrow.trim()
-      : "celebrantName" in content
-        ? content.copy.intro.trim() || content.copy.invitationLabel.trim()
-        : "photo" in content
-          ? content.copy.intro.trim() || content.copy.eventHeading.trim()
-          : content.copy.introduction.trim() ||
-            content.copy.detailsTitle.trim()) || title;
+    ("letter_1" in content
+      ? content.invitation_text
+      : "celebrant" in content
+        ? content.copy.letter.trim() || content.copy.eyebrow.trim()
+        : "celebrantName" in content
+          ? content.copy.intro.trim() || content.copy.invitationLabel.trim()
+          : "photo" in content
+            ? content.copy.intro.trim() || content.copy.eventHeading.trim()
+            : content.copy.introduction.trim() ||
+              content.copy.detailsTitle.trim()) || title;
   const description = Array.from(summary.replace(/\s+/gu, " "))
     .slice(0, 160)
     .join("");
@@ -70,6 +75,16 @@ export async function guestInvitationMetadata(
 export async function GuestInvitationPage({ slug }: { slug: string }) {
   const invitation = await readInvitation(slug);
   const { cover, content, rsvp, snapshotId } = invitation;
+  if ("letter_1" in content)
+    return (
+      <main>
+        <OliveLetterInvitation
+          content={content}
+          photoUrl={cover ? `/cover/${snapshotId}` : undefined}
+        />
+      </main>
+    );
+  if (!rsvp) notFound();
   if ("celebrant" in content)
     return (
       <main>

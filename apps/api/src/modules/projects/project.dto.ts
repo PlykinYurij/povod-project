@@ -1,4 +1,9 @@
-import { ApiExtraModels, ApiProperty, PickType } from "@nestjs/swagger";
+import {
+  ApiExtraModels,
+  ApiProperty,
+  ApiPropertyOptional,
+  PickType,
+} from "@nestjs/swagger";
 import { IsInt, IsObject, IsString, IsUUID, Max, Min } from "class-validator";
 import { GardenDraftDto } from "../templates/garden/garden-content.dto";
 import {
@@ -36,6 +41,13 @@ export class ProjectIdDto {
   id!: string;
 }
 
+export class ProjectPublicationControlDto {
+  @ApiProperty({ type: Number, minimum: 1 })
+  projectRevision!: number;
+  @ApiProperty({ type: Number, minimum: 1 })
+  publicationVersion!: number;
+}
+
 export class ProjectSummaryDto {
   @ApiProperty({ format: "uuid" }) id!: string;
   @ApiProperty({ example: "wedding-garden-v1" }) templateVersionId!: string;
@@ -43,6 +55,10 @@ export class ProjectSummaryDto {
   @ApiProperty({ type: Number, minimum: 1 }) revision!: number;
   @ApiProperty({ type: String, format: "date-time", nullable: true })
   firstPublishedAt!: string | null;
+  @ApiPropertyOptional({ type: String, format: "uri" })
+  publicationUrl?: string;
+  @ApiPropertyOptional({ type: ProjectPublicationControlDto })
+  publicationControl?: ProjectPublicationControlDto;
   @ApiProperty({ format: "date-time" }) createdAt!: string;
   @ApiProperty({ format: "date-time" }) updatedAt!: string;
   @ApiProperty({
