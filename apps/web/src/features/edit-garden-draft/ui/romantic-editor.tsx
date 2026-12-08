@@ -92,7 +92,7 @@ export function RomanticEditor({
     <DraftEditorForm editor={editor}>
       <Text>
         {ru
-          ? "Поля со звёздочкой нужны для публикации. Черновик можно сохранить в любой момент. Фото необязательно."
+          ? "Поля со звёздочкой нужны для публикации. Черновик можно сохранить в любой момент."
           : "Fields marked with an asterisk are required to publish. You can save the draft at any time."}
       </Text>
       {missing.length > 0 && (
