@@ -3777,7 +3777,7 @@
             }
           },
           "409": {
-            "description": "REQUEST_PROJECT_REQUIRED, REQUEST_STATE_CONFLICT, REVISION_CONFLICT, PRICE_NOT_CONFIGURED, PRICE_CHANGED, ALREADY_PUBLISHED, IDEMPOTENCY_KEY_REUSED, PUBLICATION_LIMIT_REACHED or SLUG_TAKEN",
+            "description": "REQUEST_PROJECT_REQUIRED, REQUEST_STATE_CONFLICT, REVISION_CONFLICT, PRICE_NOT_CONFIGURED, PRICE_CHANGED, ALREADY_PUBLISHED, IDEMPOTENCY_KEY_REUSED or SLUG_TAKEN",
             "content": {
               "application/json": {
                 "schema": {
@@ -3971,12 +3971,435 @@
           "publication"
         ]
       }
+    },
+    "/api/v1/admin/projects/{id}/unpublish": {
+      "post": {
+        "operationId": "unpublishAdminProject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnpublishProjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnpublishReceiptDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PUBLICATION_STATE_CONFLICT, REVISION_CONFLICT or IDEMPOTENCY_KEY_REUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "administration"
+        ]
+      }
+    },
+    "/api/v1/admin/projects/{id}/resume": {
+      "post": {
+        "operationId": "resumeAdminProject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeProjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeReceiptDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PUBLICATION_STATE_CONFLICT, REVISION_CONFLICT or IDEMPOTENCY_KEY_REUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "administration"
+        ]
+      }
+    },
+    "/api/v1/admin/projects/{id}/publish": {
+      "post": {
+        "operationId": "publishAdminProject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DirectPublishProjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DirectPublicationDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "",
+        "tags": [
+          "administration"
+        ]
+      }
     }
   },
   "info": {
     "title": "Повод API",
     "description": "",
-    "version": "0.24.0",
+    "version": "0.35.0",
     "contact": {}
   },
   "tags": [],
@@ -4588,6 +5011,10 @@
       "TemplateSummaryDto": {
         "type": "object",
         "properties": {
+          "demoOnly": {
+            "type": "boolean",
+            "description": "Only a demo is available for this entry"
+          },
           "templateId": {
             "type": "string",
             "example": "quiet-garden"
@@ -4617,7 +5044,8 @@
           "eventType": {
             "type": "string",
             "enum": [
-              "wedding"
+              "wedding",
+              "birthday"
             ],
             "example": "wedding"
           },
@@ -4687,6 +5115,23 @@
           "items"
         ]
       },
+      "ProjectPublicationControlDto": {
+        "type": "object",
+        "properties": {
+          "projectRevision": {
+            "type": "number",
+            "minimum": 1
+          },
+          "publicationVersion": {
+            "type": "number",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "projectRevision",
+          "publicationVersion"
+        ]
+      },
       "ProjectSummaryDto": {
         "type": "object",
         "properties": {
@@ -4710,6 +5155,16 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "publicationUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "publicationControl": {
+            "$ref": "#/components/schemas/ProjectPublicationControlDto"
+          },
+          "publicationResumeControl": {
+            "$ref": "#/components/schemas/ProjectPublicationControlDto"
           },
           "createdAt": {
             "type": "string",
@@ -4766,6 +5221,995 @@
           "templateVersionId"
         ]
       },
+      "TogetherNamesDto": {
+        "type": "object",
+        "properties": {
+          "first": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "second": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": [
+          "first",
+          "second"
+        ]
+      },
+      "TogetherEventDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "startTime": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "Named IANA time zone, or empty in a draft"
+          }
+        },
+        "required": [
+          "date",
+          "startTime",
+          "timeZone"
+        ]
+      },
+      "TogetherVenueDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "required": [
+          "name",
+          "address"
+        ]
+      },
+      "TogetherPhotoDto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "mediaId",
+          "alt"
+        ]
+      },
+      "TogetherNoteDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "heading": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "enabled",
+          "heading",
+          "body"
+        ]
+      },
+      "TogetherCopyDto": {
+        "type": "object",
+        "properties": {
+          "heroLabel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "separator": {
+            "type": "string",
+            "maxLength": 16
+          },
+          "intro": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "eventHeading": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "dateLabel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "venueLabel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "photoHeading": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "rsvpHeading": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "rsvpIntro": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "rsvpAction": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "signoff": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "heroLabel",
+          "separator",
+          "intro",
+          "eventHeading",
+          "dateLabel",
+          "venueLabel",
+          "photoHeading",
+          "rsvpHeading",
+          "rsvpIntro",
+          "rsvpAction",
+          "signoff"
+        ]
+      },
+      "TogetherContentDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ru",
+              "en"
+            ]
+          },
+          "names": {
+            "$ref": "#/components/schemas/TogetherNamesDto"
+          },
+          "event": {
+            "$ref": "#/components/schemas/TogetherEventDto"
+          },
+          "venue": {
+            "$ref": "#/components/schemas/TogetherVenueDto"
+          },
+          "photo": {
+            "$ref": "#/components/schemas/TogetherPhotoDto"
+          },
+          "note": {
+            "$ref": "#/components/schemas/TogetherNoteDto"
+          },
+          "copy": {
+            "$ref": "#/components/schemas/TogetherCopyDto"
+          }
+        },
+        "required": [
+          "locale",
+          "names",
+          "event",
+          "venue",
+          "photo",
+          "note",
+          "copy"
+        ]
+      },
+      "ConfettiEventDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "startTime": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "Named IANA time zone, or empty in a draft"
+          }
+        },
+        "required": [
+          "date",
+          "startTime",
+          "timeZone"
+        ]
+      },
+      "ConfettiVenueDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "required": [
+          "name",
+          "address"
+        ]
+      },
+      "ConfettiPhotoDto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "mediaId",
+          "alt"
+        ]
+      },
+      "ConfettiNoteDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "heading": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "enabled",
+          "heading",
+          "body"
+        ]
+      },
+      "ConfettiCopyDto": {
+        "type": "object",
+        "properties": {
+          "invitationLabel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "intro": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "whenHeading": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "whereHeading": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "dateLabel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "timeLabel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "photoHeading": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "rsvpHeading": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "rsvpIntro": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "rsvpAction": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "signoff": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "invitationLabel",
+          "intro",
+          "whenHeading",
+          "whereHeading",
+          "dateLabel",
+          "timeLabel",
+          "photoHeading",
+          "rsvpHeading",
+          "rsvpIntro",
+          "rsvpAction",
+          "signoff"
+        ]
+      },
+      "ConfettiContentDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ru",
+              "en"
+            ]
+          },
+          "celebrantName": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "event": {
+            "$ref": "#/components/schemas/ConfettiEventDto"
+          },
+          "venue": {
+            "$ref": "#/components/schemas/ConfettiVenueDto"
+          },
+          "photo": {
+            "$ref": "#/components/schemas/ConfettiPhotoDto"
+          },
+          "note": {
+            "$ref": "#/components/schemas/ConfettiNoteDto"
+          },
+          "copy": {
+            "$ref": "#/components/schemas/ConfettiCopyDto"
+          }
+        },
+        "required": [
+          "locale",
+          "celebrantName",
+          "event",
+          "venue",
+          "photo",
+          "note",
+          "copy"
+        ]
+      },
+      "AnniversaryEventDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "startTime": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "Named IANA time zone, or empty in a draft"
+          }
+        },
+        "required": [
+          "date",
+          "startTime",
+          "timeZone"
+        ]
+      },
+      "AnniversaryVenueDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 150
+          }
+        },
+        "required": [
+          "name",
+          "address"
+        ]
+      },
+      "AnniversaryPhotoDto": {
+        "type": "object",
+        "properties": {
+          "mediaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "alt": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "mediaId",
+          "alt"
+        ]
+      },
+      "AnniversaryNoteDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "enabled",
+          "text"
+        ]
+      },
+      "AnniversaryCopyDto": {
+        "type": "object",
+        "properties": {
+          "eyebrow": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "letter": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "dateLabel": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "placeHeading": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "photoHeading": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "caption": {
+            "type": "string",
+            "maxLength": 240
+          },
+          "noteHeading": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "rsvpHeading": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "rsvpIntro": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "rsvpAction": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "signoff": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "eyebrow",
+          "letter",
+          "dateLabel",
+          "placeHeading",
+          "photoHeading",
+          "caption",
+          "noteHeading",
+          "rsvpHeading",
+          "rsvpIntro",
+          "rsvpAction",
+          "signoff"
+        ]
+      },
+      "AnniversaryContentDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ru",
+              "en"
+            ]
+          },
+          "celebrant": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "event": {
+            "$ref": "#/components/schemas/AnniversaryEventDto"
+          },
+          "venue": {
+            "$ref": "#/components/schemas/AnniversaryVenueDto"
+          },
+          "photo": {
+            "$ref": "#/components/schemas/AnniversaryPhotoDto"
+          },
+          "note": {
+            "$ref": "#/components/schemas/AnniversaryNoteDto"
+          },
+          "copy": {
+            "$ref": "#/components/schemas/AnniversaryCopyDto"
+          }
+        },
+        "required": [
+          "locale",
+          "celebrant",
+          "event",
+          "venue",
+          "photo",
+          "note",
+          "copy"
+        ]
+      },
+      "OliveLetterStageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "arrival",
+              "ceremony",
+              "photos",
+              "dinner",
+              "dancing"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "time": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "id",
+          "enabled",
+          "time",
+          "title",
+          "description"
+        ]
+      },
+      "OliveLetterContentDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ru",
+              "en"
+            ]
+          },
+          "letter_1": {
+            "type": "string",
+            "maxLength": 1
+          },
+          "letter_2": {
+            "type": "string",
+            "maxLength": 1
+          },
+          "name_1": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "name_2": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "invitation_text": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "welcome_text": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "greeting": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "signOff": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "guestArrivalTime": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "venue": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "mapUrl": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "programTitle": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "program": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OliveLetterStageDto"
+            }
+          },
+          "dressTitle": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "dressText": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "palette": {
+            "minItems": 4,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "giftsTitle": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "giftsText": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "photo": {
+            "$ref": "#/components/schemas/AnniversaryPhotoDto"
+          }
+        },
+        "required": [
+          "locale",
+          "letter_1",
+          "letter_2",
+          "name_1",
+          "name_2",
+          "date",
+          "invitation_text",
+          "welcome_text",
+          "greeting",
+          "message",
+          "signOff",
+          "guestArrivalTime",
+          "venue",
+          "mapUrl",
+          "programTitle",
+          "program",
+          "dressTitle",
+          "dressText",
+          "palette",
+          "giftsTitle",
+          "giftsText",
+          "photo"
+        ]
+      },
+      "GreenGardenScheduleDto": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "time",
+          "description"
+        ]
+      },
+      "GreenGardenContentDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ru",
+              "en"
+            ]
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "secondName": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "greeting": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "schedule": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GreenGardenScheduleDto"
+            }
+          },
+          "dressText": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "palette": {
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "gifts": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "photo": {
+            "$ref": "#/components/schemas/AnniversaryPhotoDto"
+          }
+        },
+        "required": [
+          "locale",
+          "firstName",
+          "secondName",
+          "date",
+          "greeting",
+          "message",
+          "schedule",
+          "dressText",
+          "palette",
+          "gifts",
+          "photo"
+        ]
+      },
+      "RomanticScheduleDto": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "time",
+          "description"
+        ]
+      },
+      "RomanticContentDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ru",
+              "en"
+            ]
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "secondName": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "greeting": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "schedule": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RomanticScheduleDto"
+            }
+          },
+          "ceremony": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "venue": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "dressCode": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "transfer": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "gifts": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "signoff": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "locale",
+          "firstName",
+          "secondName",
+          "date",
+          "greeting",
+          "message",
+          "schedule",
+          "ceremony",
+          "venue",
+          "dressCode",
+          "transfer",
+          "gifts",
+          "signoff"
+        ]
+      },
+      "WatercolorRosesScheduleDto": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "time",
+          "description"
+        ]
+      },
+      "WatercolorRosesContentDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ru",
+              "en"
+            ]
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "secondName": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "greeting": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "schedule": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WatercolorRosesScheduleDto"
+            }
+          },
+          "dressCode": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "palette": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "venueName": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "venueAddress": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "venueNote": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "locale",
+          "firstName",
+          "secondName",
+          "date",
+          "greeting",
+          "message",
+          "schedule",
+          "dressCode",
+          "palette",
+          "venueName",
+          "venueAddress",
+          "venueNote"
+        ]
+      },
       "ProjectDto": {
         "type": "object",
         "properties": {
@@ -4790,6 +6234,16 @@
             "format": "date-time",
             "nullable": true
           },
+          "publicationUrl": {
+            "type": "string",
+            "format": "uri"
+          },
+          "publicationControl": {
+            "$ref": "#/components/schemas/ProjectPublicationControlDto"
+          },
+          "publicationResumeControl": {
+            "$ref": "#/components/schemas/ProjectPublicationControlDto"
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -4803,7 +6257,32 @@
             "description": "Draft capability only, not permission to publish"
           },
           "content": {
-            "$ref": "#/components/schemas/GardenContentDto"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GardenContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/TogetherContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/ConfettiContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/AnniversaryContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/OliveLetterContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/GreenGardenContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/RomanticContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/WatercolorRosesContentDto"
+              }
+            ]
           }
         },
         "required": [
@@ -4826,7 +6305,32 @@
             "maxLength": 24
           },
           "content": {
-            "$ref": "#/components/schemas/GardenContentDto"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GardenContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/TogetherContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/ConfettiContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/AnniversaryContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/OliveLetterContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/GreenGardenContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/RomanticContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/WatercolorRosesContentDto"
+              }
+            ]
           },
           "expectedRevision": {
             "type": "number",
@@ -4967,6 +6471,43 @@
           "expiresAt"
         ]
       },
+      "PublicationLifecycleDto": {
+        "type": "object",
+        "properties": {
+          "publicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "publicationVersion": {
+            "type": "integer"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "remainingMs": {
+            "type": "number",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PUBLISHED",
+              "PAUSED",
+              "UNPUBLISHED",
+              "EXPIRED"
+            ]
+          }
+        },
+        "required": [
+          "publicationId",
+          "publicationVersion",
+          "expiresAt",
+          "remainingMs",
+          "status"
+        ]
+      },
       "AdminRequestDetailDto": {
         "type": "object",
         "properties": {
@@ -5061,6 +6602,15 @@
                 "$ref": "#/components/schemas/PublicationReceiptDto"
               }
             ]
+          },
+          "publicationLifecycle": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicationLifecycleDto"
+              }
+            ]
           }
         },
         "required": [
@@ -5080,7 +6630,8 @@
           "submittedRevision",
           "quotedPrice",
           "project",
-          "publication"
+          "publication",
+          "publicationLifecycle"
         ]
       },
       "UpdateAdminRequestStatusDto": {
@@ -5670,7 +7221,14 @@
           "templateVersionId": {
             "type": "string",
             "enum": [
-              "wedding-garden-v1"
+              "wedding-garden-v1",
+              "wedding-together-v1",
+              "birthday-confetti-v1",
+              "birthday-anniversary-v1",
+              "olive-letter-v1",
+              "green-garden-v1",
+              "romantic-v1",
+              "watercolor-roses-v1"
             ]
           },
           "snapshotId": {
@@ -5678,7 +7236,32 @@
             "format": "uuid"
           },
           "content": {
-            "$ref": "#/components/schemas/GardenContentDto"
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/GardenContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/TogetherContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/ConfettiContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/AnniversaryContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/OliveLetterContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/GreenGardenContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/RomanticContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/WatercolorRosesContentDto"
+              }
+            ]
           },
           "cover": {
             "nullable": true,
@@ -5690,7 +7273,13 @@
             ]
           },
           "rsvp": {
-            "$ref": "#/components/schemas/PublicRsvpFormDto"
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicRsvpFormDto"
+              }
+            ]
           }
         },
         "required": [
@@ -5699,6 +7288,156 @@
           "content",
           "cover",
           "rsvp"
+        ]
+      },
+      "UnpublishProjectDto": {
+        "type": "object",
+        "properties": {
+          "expectedProjectRevision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "expectedPublicationVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "PAUSE_PERIOD",
+              "KEEP_RUNNING"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        },
+        "required": [
+          "expectedProjectRevision",
+          "expectedPublicationVersion",
+          "mode",
+          "reason"
+        ]
+      },
+      "UnpublishReceiptDto": {
+        "type": "object",
+        "properties": {
+          "publicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "publicationVersion": {
+            "type": "integer"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "remainingMs": {
+            "type": "number",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PAUSED",
+              "UNPUBLISHED"
+            ]
+          }
+        },
+        "required": [
+          "publicationId",
+          "publicationVersion",
+          "expiresAt",
+          "remainingMs",
+          "status"
+        ]
+      },
+      "ResumeProjectDto": {
+        "type": "object",
+        "properties": {
+          "expectedProjectRevision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "expectedPublicationVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "expectedProjectRevision",
+          "expectedPublicationVersion"
+        ]
+      },
+      "ResumeReceiptDto": {
+        "type": "object",
+        "properties": {
+          "publicationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "publicationVersion": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PUBLISHED"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "remainingMs": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "publicationId",
+          "publicationVersion",
+          "status",
+          "expiresAt",
+          "remainingMs"
+        ]
+      },
+      "DirectPublishProjectDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 63,
+            "pattern": "^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$"
+          },
+          "expectedProjectRevision": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "expectedProjectRevision"
+        ]
+      },
+      "DirectPublicationDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
         ]
       }
     }

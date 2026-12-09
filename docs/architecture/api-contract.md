@@ -1,5 +1,7 @@
 # Начальный контракт первой вертикали
 
+Правила о двух местах и `PUBLICATION_LIMIT_REACHED` ниже относятся к раннему проекту контракта. [D-45](../product/decisions.md#d-45--количество-публикаций-без-ограничения) снимает предел количества публикаций.
+
 **После D-38/39:** существующие identity/catalog/private draft endpoints 0.9.0 остаются фактическим контрактом. Проектируемые self-service publish/owner resume/offer ниже — история v1, заменённая [заявками/admin publish](assisted-publication.md). Не генерировать клиент и не реализовывать их по старому Markdown. Новые API пока не вошли в Swagger.
 
 Статус: реализованная часть отделена от проектируемых операций. Identity, read-only каталог и private draft API имеют OpenAPI 0.9.0; preview/media/publication/public пока проектируются. Источники: FR-01–14, NFR-07–10, D-02/03/09–13/36/37. Авторизация и базовые политики — [архитектура](first-scenario.md). JSON ниже — синтетические примеры.

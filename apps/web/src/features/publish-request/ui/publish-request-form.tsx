@@ -32,8 +32,6 @@ const refreshErrors = new Set([
 ]);
 function failureMessage(code?: string) {
   switch (code) {
-    case "PUBLICATION_LIMIT_REACHED":
-      return "quota";
     case "PRICE_NOT_CONFIGURED":
       return "pricePending";
     case "VALIDATION_FAILED":

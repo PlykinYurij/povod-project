@@ -3,6 +3,7 @@ import {
   activePublicationBySlug,
   invitationUnavailable,
 } from "../publication/active-publication";
+import { supportsGuestRsvp } from "./rsvp-form";
 
 export async function readActiveRsvpForm(
   tx: Prisma.TransactionClient,
@@ -13,12 +14,14 @@ export async function readActiveRsvpForm(
       publicationId: string;
       formVersionId: string;
       formSchema: RsvpFormSchema;
+      templateVersionId: string;
     }[]
   >`
-    SELECT p.id AS "publicationId", s.id AS "formVersionId", s.form_schema::text AS "formSchema"
+    SELECT p.id AS "publicationId", s.id AS "formVersionId", s.form_schema::text AS "formSchema",
+      project.template_version_id AS "templateVersionId"
     ${activePublicationBySlug(slug)}
   `;
-  if (!form) throw invitationUnavailable();
+  if (!form || !supportsGuestRsvp(form.templateVersionId)) throw invitationUnavailable();
   return form;
 }
 

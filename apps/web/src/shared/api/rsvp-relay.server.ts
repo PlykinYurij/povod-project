@@ -30,7 +30,9 @@ export async function relayGuestRsvp(request: Request): Promise<Response> {
 
   const local =
     process.env.POVOD_RSVP_LOCAL_HTTP === "1" &&
-    surface.hostname.endsWith(".test") &&
+    (surface.hostname.endsWith(".test") ||
+      (process.env.NODE_ENV === "development" &&
+        surface.hostname.endsWith(".localhost"))) &&
     request.headers.get("origin") === new URL(`http://${host}`).origin;
   if (
     !local &&

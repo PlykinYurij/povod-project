@@ -1,0 +1,23 @@
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.65rem, 2vw, 1.25rem);
+  margin: 0 0 clamp(1.5rem, 4vw, 2.75rem);
+  text-align: center;
+  text-wrap: balance;
+  color: var(--landing-muted);
+  font-size: clamp(0.9rem, 2.25vw, 1.625rem);
+  font-family: var(--landing-display-font);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0.015em;
+}
+
+.title::before,
+.title::after {
+  flex: 0 0 clamp(1.25rem, 5vw, 3rem);
+  border-block-start: 1px solid var(--landing-line);
+  content: "";
+}

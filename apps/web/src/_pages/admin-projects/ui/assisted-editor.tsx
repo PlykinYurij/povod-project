@@ -3,7 +3,16 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
-import { GardenEditor } from "@features/edit-garden-draft";
+import {
+  ConfettiEditor,
+  AnniversaryEditor,
+  GardenEditor,
+  GreenGardenEditor,
+  RomanticEditor,
+  WatercolorRosesEditor,
+  TogetherEditor,
+  OliveLetterEditor,
+} from "@features/edit-garden-draft";
 import {
   ApiRequestError,
   getAdminRequest,
@@ -25,6 +34,22 @@ export function AssistedEditor({
   const t = useTranslations("AdminRequests");
   const [editing, setEditing] = useState(false);
   const cache = useQueryClient();
+  const Editor =
+    project.templateVersionId === "watercolor-roses-v1"
+      ? WatercolorRosesEditor
+      : project.templateVersionId === "romantic-v1"
+        ? RomanticEditor
+        : project.templateVersionId === "green-garden-v1"
+          ? GreenGardenEditor
+          : project.templateVersionId === "olive-letter-v1"
+            ? OliveLetterEditor
+            : project.templateVersionId === "birthday-anniversary-v1"
+              ? AnniversaryEditor
+              : project.templateVersionId === "birthday-confetti-v1"
+                ? ConfettiEditor
+                : project.templateVersionId === "wedding-together-v1"
+                  ? TogetherEditor
+                  : GardenEditor;
   if (!editing)
     return (
       <Button variant="light" w="fit-content" onClick={() => setEditing(true)}>
@@ -34,7 +59,7 @@ export function AssistedEditor({
   return (
     <Stack>
       <Title order={3}>{t("editDraft")}</Title>
-      <GardenEditor
+      <Editor
         project={project}
         photoSource={{ kind: "assisted", id: requestId }}
         access={{

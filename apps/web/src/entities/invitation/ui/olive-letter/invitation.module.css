@@ -1,0 +1,30 @@
+.page {
+  background: #f7f1e4;
+  color: #343922;
+  font-family: Georgia, serif;
+  line-height: 1.65;
+}
+
+.page a {
+  color: inherit;
+  text-underline-offset: 0.25em;
+}
+
+.page a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.botanicalFlow {
+  background: #eae3d7;
+}
+
+.botanicalFlow > * + *::before {
+  display: block;
+  inline-size: min(100%, 62rem);
+  block-size: clamp(4rem, 8vw, 6.25rem);
+  margin-inline: auto;
+  background: #f6f1e7 url("/olive-letter/flowering-stem.svg") center / auto 100%
+    no-repeat;
+  content: "";
+}

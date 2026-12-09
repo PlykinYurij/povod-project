@@ -28,6 +28,12 @@ const {
 }: typeof import("../templates/garden/garden-template.service.js") = require("../../../dist/modules/templates/garden/garden-template.service.js");
 
 const DOMAIN = "invitations.example.test";
+const { createGreenGardenDraft }: typeof import("../templates/green-garden/green-garden-template.js") =
+  require("../../../dist/modules/templates/green-garden/green-garden-template.js");
+const { PublicationExpiryService }: typeof import("./publication-expiry.service.js") =
+  require("../../../dist/modules/publication/publication-expiry.service.js");
+const { DatabaseService }: typeof import("../../database/database.service.js") =
+  require("../../../dist/database/database.service.js");
 const DAY = 24 * 60 * 60_000;
 const requestIds: string[] = [];
 const projectIds: string[] = [];
@@ -187,6 +193,164 @@ async function expectError(response: Response, status: number, code: string) {
   return payload.error;
 }
 
+test("publishes Green Garden content and accepts RSVP on the guest address", async () => {
+  const member = await user();
+  const { project, request, input } = await fixture(member.id);
+  const { content, templateVersionId } = createGreenGardenDraft(project!.title);
+  Object.assign(content, {
+    firstName: "Артём",
+    secondName: "Полина",
+    date: "2027-08-15",
+    schedule: [{ time: "14:30", description: "Регистрация" }],
+  });
+  await db.project.update({
+    where: { id: project!.id },
+    data: { templateVersionId, content: JSON.parse(JSON.stringify(content)) },
+  });
+  const published = await publish(request.id, input);
+  expect(published.status).toBe(201);
+  const receipt = (await published.json()) as PublicationReceiptDto;
+  const address = `${origin}/api/v1/public/invitations/by-address/${input.slug}`;
+  const guest = await fetch(address);
+  expect(guest.status).toBe(200);
+  expect(await guest.json()).toMatchObject({
+    templateVersionId,
+    content,
+    rsvp: { formVersionId: receipt.snapshotId, schema: "garden-v1" },
+  });
+  const reply = await fetch(`${address}/rsvp`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Idempotency-Key": randomUUID() },
+    body: JSON.stringify({
+      formVersionId: receipt.snapshotId,
+      name: "Гость",
+      attendance: "yes",
+      companions: 1,
+    }),
+  });
+  expect(reply.status).toBe(201);
+});
+
+test("direct publishing is limited to the admin's own draft and replays its original address", async () => {
+  const owner = await user("ADMIN");
+  const normalUser = await user();
+  const { project, request } = await fixture(owner.id);
+  const direct = (headers: Record<string, string>, revision = project!.revision) =>
+    fetch(`${origin}/api/v1/admin/projects/${project!.id}/publish`, {
+      method: "POST",
+      headers: { ...headers, Origin: TEST_ORIGIN, "Content-Type": "application/json" },
+      body: JSON.stringify({ expectedProjectRevision: revision }),
+    });
+
+  await expectError(await direct(normalUser.headers), 403, "ADMIN_REQUIRED");
+  await expectError(await direct(admin), 404, "PROJECT_NOT_FOUND");
+  await expectError(await direct(owner.headers), 409, "REQUEST_STATE_CONFLICT");
+  await db.serviceRequest.delete({ where: { id: request.id } });
+  await expectError(await direct(owner.headers, project!.revision + 1), 409, "REVISION_CONFLICT");
+
+  const existing = await Promise.all([fixture(owner.id), fixture(owner.id)]);
+  for (const { request, input } of existing) {
+    expect((await publish(request.id, input)).status).toBe(201);
+  }
+  const [first, repeated] = await Promise.all([direct(owner.headers), direct(owner.headers)]);
+  expect(first.status).toBe(200);
+  expect(repeated.status).toBe(200);
+  const publication = await db.publication.findUniqueOrThrow({
+    where: { projectId: project!.id },
+    include: { snapshots: true },
+  });
+  expect(publication.snapshots).toHaveLength(1);
+  const expected = { url: `https://${publication.slug}.${DOMAIN}/` };
+  expect(await first.json()).toEqual(expected);
+  expect(await repeated.json()).toEqual(expected);
+  const list = await fetch(`${origin}/api/v1/projects`, { headers: owner.headers });
+  expect(list.status).toBe(200);
+  const control = {
+    projectRevision: project!.revision,
+    publicationVersion: publication.version,
+  };
+  expect(await list.json()).toMatchObject({
+    items: expect.arrayContaining([
+      expect.objectContaining({
+        id: project!.id,
+        publicationUrl: expected.url,
+        publicationControl: control,
+      }),
+    ]),
+  });
+  const summary = async () => {
+    const response = await fetch(`${origin}/api/v1/projects`, { headers: owner.headers });
+    expect(response.status).toBe(200);
+    const { items } = (await response.json()) as import("../projects/project.dto.js").ProjectListDto;
+    return items.find(({ id }) => id === project!.id);
+  };
+  await db.user.update({ where: { id: owner.id }, data: { role: "USER" } });
+  expect(await summary()).not.toHaveProperty("publicationControl");
+  await db.user.update({ where: { id: owner.id }, data: { role: "ADMIN" } });
+  const removed = await fetch(`${origin}/api/v1/admin/projects/${project!.id}/unpublish`, {
+    method: "POST",
+    headers: {
+      ...owner.headers,
+      Origin: TEST_ORIGIN,
+      "Idempotency-Key": randomUUID(),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      expectedProjectRevision: control.projectRevision,
+      expectedPublicationVersion: control.publicationVersion,
+      mode: "PAUSE_PERIOD",
+      reason: "Synthetic test",
+    }),
+  });
+  expect(removed.status).toBe(200);
+  expect(await summary()).toMatchObject({ canEditDraft: true });
+  expect(await summary()).not.toHaveProperty("publicationControl");
+  expect(await summary()).toMatchObject({
+    publicationResumeControl: {
+      projectRevision: control.projectRevision,
+      publicationVersion: control.publicationVersion + 1,
+    },
+  });
+});
+
+test("expiry tombstones only expired running projects and skips locked projects", async () => {
+  const owner = await user();
+  const expired = await fixture(owner.id);
+  const paused = await fixture(null);
+  const active = await fixture(null);
+  const due = (await (await publish(expired.request.id, expired.input)).json()) as PublicationReceiptDto;
+  const frozen = (await (await publish(paused.request.id, paused.input)).json()) as PublicationReceiptDto;
+  expect((await publish(active.request.id, active.input)).status).toBe(201);
+  await db.publication.update({
+    where: { id: due.publicationId },
+    data: { expiresAt: new Date(0) },
+  });
+  await db.publication.update({
+    where: { id: frozen.publicationId },
+    data: { expiresAt: new Date(1_000), pausedAt: new Date(0), visible: false },
+  });
+
+  const database = new DatabaseService();
+  vi.spyOn(database, "getClient").mockReturnValue(db);
+  const expiry = new PublicationExpiryService(database);
+  await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM projects WHERE id = ${expired.project!.id}::uuid FOR UPDATE`;
+    await expiry.runOnce();
+    expect((await tx.project.findUniqueOrThrow({ where: { id: expired.project!.id } })).deletedAt).toBeNull();
+  });
+
+  await expiry.runOnce();
+  const deleted = await db.project.findUniqueOrThrow({ where: { id: expired.project!.id } });
+  expect(deleted.deletedAt).not.toBeNull();
+  expect(await db.publicationSnapshot.findUnique({ where: { id: due.snapshotId } })).not.toBeNull();
+  await expectError(await fetch(`${origin}/api/v1/projects/${deleted.id}`, { headers: owner.headers }), 404, "PROJECT_NOT_FOUND");
+  await expiry.runOnce();
+  expect((await db.project.findUniqueOrThrow({ where: { id: deleted.id } })).deletedAt).toEqual(deleted.deletedAt);
+  for (const surviving of [paused, active]) {
+    expect((await db.project.findUniqueOrThrow({ where: { id: surviving.project!.id } })).deletedAt).toBeNull();
+  }
+});
+
 async function expectDraft(projectId: string, requestId: string) {
   expect(await db.publication.findUnique({ where: { projectId } })).toBeNull();
   expect(
@@ -201,6 +365,221 @@ async function expectDraft(projectId: string, requestId: string) {
       .status,
   ).toBe("IN_PROGRESS");
 }
+
+test.each(["PAUSE_PERIOD", "KEEP_RUNNING"] as const)(
+  "removes a publication with %s, unlocks its draft and preserves the published data",
+  async (mode) => {
+    const owner = await user();
+    const { project, request, input, content } = await fixture(owner.id);
+    const initial = await publish(request.id, input);
+    expect(initial.status).toBe(201);
+    const published = (await initial.json()) as PublicationReceiptDto;
+    const previousSnapshot = await db.publicationSnapshot.findUniqueOrThrow({
+      where: { id: published.snapshotId },
+    });
+    const path = `${origin}/api/v1/public/invitations/by-address/${input.slug}`;
+    const submit = () =>
+      fetch(`${path}/rsvp`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": randomUUID(),
+        },
+        body: JSON.stringify({
+          formVersionId: published.snapshotId,
+          name: "Гость",
+          attendance: "yes",
+          companions: 0,
+        }),
+      });
+    expect((await submit()).status).toBe(201);
+
+    const reviewerInput = {
+      expectedProjectRevision: 1,
+      expectedPublicationVersion: 1,
+      mode,
+      reason: "Исправление данных по заявке",
+    };
+    const action = (
+      body = reviewerInput,
+      key: string = randomUUID(),
+      headers = admin,
+    ) =>
+      fetch(`${origin}/api/v1/admin/projects/${project!.id}/unpublish`, {
+        method: "POST",
+        headers: {
+          ...headers,
+          Origin: TEST_ORIGIN,
+          "Idempotency-Key": key,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+    await expectError(
+      await action(reviewerInput, randomUUID(), {}),
+      401,
+      "AUTH_REQUIRED",
+    );
+    await expectError(await action(reviewerInput, randomUUID(), owner.headers), 403, "ADMIN_REQUIRED");
+    await expectError(
+      await action({ ...reviewerInput, expectedProjectRevision: 2 }),
+      409,
+      "REVISION_CONFLICT",
+    );
+    await expectError(
+      await action({ ...reviewerInput, expectedPublicationVersion: 2 }),
+      409,
+      "PUBLICATION_STATE_CONFLICT",
+    );
+    const key = randomUUID();
+    const result = await action({ ...reviewerInput, reason: `  ${reviewerInput.reason}  ` }, key);
+    expect(result.status).toBe(200);
+    const receipt = await result.json();
+    const paused = mode === "PAUSE_PERIOD";
+    expect(receipt).toEqual({
+      publicationId: published.publicationId,
+      publicationVersion: 2,
+      status: paused ? "PAUSED" : "UNPUBLISHED",
+      expiresAt: paused ? null : published.expiresAt,
+      remainingMs: paused ? expect.any(Number) : null,
+    });
+    const replay = await action(reviewerInput, key.toUpperCase());
+    expect(replay.status).toBe(200);
+    expect(await replay.json()).toEqual(receipt);
+    await expectError(
+      await action({ ...reviewerInput, reason: "Другая причина" }, key),
+      409,
+      "IDEMPOTENCY_KEY_REUSED",
+    );
+    expect((await fetch(path)).status).toBe(404);
+    expect((await submit()).status).toBe(404);
+    expect(await db.publicationSnapshot.findUniqueOrThrow({ where: { id: published.snapshotId } }))
+      .toEqual(previousSnapshot);
+    expect(await db.rsvpResponse.count({ where: { publicationId: published.publicationId } })).toBe(1);
+    expect(await db.publicationUnpublishReceipt.findMany({ where: { publicationId: published.publicationId } }))
+      .toMatchObject([{ mode, reason: reviewerInput.reason, actorId: expect.any(String) }]);
+    const detail = await fetch(`${origin}/api/v1/admin/requests/${request.id}`, { headers: admin });
+    expect(await detail.json()).toMatchObject({ publicationLifecycle: receipt, publication: published });
+    const readProject = async () =>
+      (await fetch(`${origin}/api/v1/projects/${project!.id}`, { headers: owner.headers })).json();
+    expect(await readProject()).toMatchObject({ canEditDraft: true, firstPublishedAt: published.publishedAt });
+    const save = (expectedRevision: number) =>
+      fetch(`${origin}/api/v1/projects/${project!.id}/draft`, {
+        method: "PATCH",
+        headers: { ...owner.headers, Origin: TEST_ORIGIN, "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedRevision, title: "Исправленный проект", content }),
+      });
+    const saveDraft = await save(1);
+    expect(saveDraft.status).toBe(200);
+    expect(await saveDraft.json()).toMatchObject({ revision: 2, canEditDraft: true });
+
+    // Move the stored deadline into the past. Only the paused mode preserves access.
+    await db.publication.update({
+      where: { id: published.publicationId },
+      data: { expiresAt: new Date(2_000), pausedAt: paused ? new Date(1_000) : null },
+    });
+    expect(await readProject()).toMatchObject({ canEditDraft: paused });
+    if (!paused) {
+      await expectError(await save(2), 409, "CONTENT_LOCKED");
+      expect(await readProject()).toMatchObject({ revision: 2 });
+    }
+    const dashboard = await fetch(`${origin}/api/v1/projects/${project!.id}/responses`, { headers: owner.headers });
+    expect(dashboard.status).toBe(paused ? 200 : 404);
+
+    const resumeInput = { expectedProjectRevision: 2, expectedPublicationVersion: 2 };
+    const resumeKey = randomUUID();
+    const resume = (body = resumeInput, key = resumeKey, headers = admin) =>
+      fetch(`${origin}/api/v1/admin/projects/${project!.id}/resume`, {
+        method: "POST",
+        headers: {
+          ...headers,
+          Origin: TEST_ORIGIN,
+          "Idempotency-Key": key,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
+      });
+    await expectError(await resume(resumeInput, resumeKey, owner.headers), 403, "ADMIN_REQUIRED");
+    await expectError(await resume({ ...resumeInput, expectedProjectRevision: 1 }), 409, "REVISION_CONFLICT");
+    if (!paused) {
+      await expectError(await resume(), 409, "PUBLICATION_STATE_CONFLICT");
+      await db.publication.update({
+        where: { id: published.publicationId },
+        data: { expiresAt: new Date(published.expiresAt) },
+      });
+    } else {
+      // Preserve a full minute so guest fetches remain stable on a slow worker.
+      await db.publication.update({
+        where: { id: published.publicationId },
+        data: { expiresAt: new Date(61_000) },
+      });
+    }
+    const duplicate = await Promise.all([resume(), resume()]);
+    expect(duplicate.map((response) => response.status)).toEqual([200, 200]);
+    const resumed = await duplicate[0].json();
+    expect(await duplicate[1].json()).toEqual(resumed);
+    expect(resumed).toEqual({
+      publicationId: published.publicationId,
+      publicationVersion: 3,
+      status: "PUBLISHED",
+      expiresAt: paused ? expect.any(String) : published.expiresAt,
+      remainingMs: null,
+    });
+    const recorded = await db.publicationResumeReceipt.findFirstOrThrow({
+      where: { publicationId: published.publicationId },
+    });
+    if (paused) expect(recorded.expiresAt.getTime() - recorded.createdAt.getTime()).toBe(60_000);
+    expect((await fetch(path)).status).toBe(200);
+    expect(await db.publicationSnapshot.count({ where: { publicationId: published.publicationId } })).toBe(2);
+    expect(await db.publicationSnapshot.findUniqueOrThrow({ where: { id: published.snapshotId } }))
+      .toEqual({ ...previousSnapshot, supersededAt: recorded.createdAt });
+    expect(await db.rsvpResponse.count({ where: { publicationId: published.publicationId } })).toBe(1);
+    expect(await readProject()).toMatchObject({ canEditDraft: false });
+    expect((await action({ ...reviewerInput, expectedProjectRevision: 2, expectedPublicationVersion: 3 })).status).toBe(200);
+    const oldReplay = await resume();
+    expect(oldReplay.status).toBe(200);
+    expect(await oldReplay.json()).toEqual(resumed);
+    expect((await fetch(path)).status).toBe(404);
+  },
+);
+
+test("serializes duplicate removal and unlocks the administrator's assisted editor", async () => {
+  const { project, request, input, content } = await fixture(null);
+  expect((await publish(request.id, input)).status).toBe(201);
+  const path = `${origin}/api/v1/admin/projects/${project!.id}/unpublish`;
+  const editorPath = `${origin}/api/v1/admin/requests/${request.id}/project/draft`;
+  const gate = (name: string) =>
+    fetch(editorPath, {
+      method: "PATCH",
+      headers: { ...admin, Origin: TEST_ORIGIN, "Content-Type": "application/json" },
+      body: JSON.stringify({ expectedRevision: 1, title: name, content }),
+    });
+  await expectError(await gate("Помощь с заказом"), 409, "CONTENT_LOCKED");
+  const key = randomUUID();
+  const run = (reason: string) =>
+    fetch(path, {
+      method: "POST",
+      headers: {
+        ...admin,
+        Origin: TEST_ORIGIN,
+        "Content-Type": "application/json",
+        "Idempotency-Key": key,
+      },
+      body: JSON.stringify({
+        expectedProjectRevision: 1,
+        expectedPublicationVersion: 1,
+        mode: "PAUSE_PERIOD",
+        reason,
+      }),
+    });
+  const [first, second] = await Promise.all([run("Обновление"), run("Обновление")]);
+  expect(first.status).toBe(200);
+  expect(second.status).toBe(200);
+  expect(await second.json()).toEqual(await first.json());
+  const saved = await gate("Помощь с заказом");
+  expect(saved.status).toBe(200);
+  expect(await saved.json()).toMatchObject({ revision: 2, canEditDraft: true });
+});
 
 test("serves RSVP dashboard only to the owner and to administrators of assisted projects", async () => {
   const { paths } = createOpenApiDocument(app);
@@ -840,6 +1219,64 @@ test("rejects processing or foreign photos and publishes an owned ready renditio
   );
 });
 
+test("serializes an owner's save and an administrator's publication of the reviewed revision", async () => {
+  const owner = await user();
+  const { project, request, input, content } = await fixture(owner.id);
+  const projectId = project!.id;
+  const updatedContent = {
+    ...content,
+    names: { ...content.names, first: "Мария" },
+  };
+
+  const [saved, published] = await Promise.all([
+    fetch(`${origin}/api/v1/projects/${projectId}/draft`, {
+      method: "PATCH",
+      headers: {
+        ...owner.headers,
+        Origin: TEST_ORIGIN,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        title: "Новая редакция",
+        expectedRevision: input.expectedProjectRevision,
+        content: updatedContent,
+      }),
+    }),
+    publish(request.id, input),
+  ]);
+  const stored = await db.project.findUniqueOrThrow({
+    where: { id: projectId },
+  });
+  const publication = await db.publication.findUnique({ where: { projectId } });
+
+  if (published.status === 201) {
+    await expectError(saved, 409, "CONTENT_LOCKED");
+    expect(stored).toMatchObject({
+      revision: input.expectedProjectRevision,
+      content,
+    });
+    expect(publication).not.toBeNull();
+    expect(
+      await db.publicationSnapshot.findMany({
+        where: { publicationId: publication!.id },
+      }),
+    ).toMatchObject([
+      { projectRevision: input.expectedProjectRevision, content },
+    ]);
+  } else {
+    await expectError(published, 409, "REVISION_CONFLICT");
+    expect(saved.status).toBe(200);
+    expect(stored).toMatchObject({
+      revision: input.expectedProjectRevision + 1,
+      content: updatedContent,
+    });
+    expect(publication).toBeNull();
+    expect(
+      await db.serviceRequest.findUniqueOrThrow({ where: { id: request.id } }),
+    ).toMatchObject({ status: "IN_PROGRESS" });
+  }
+});
+
 test("serializes two operators on one request and two projects on one address", async () => {
   const a = await fixture(null);
   const b = await fixture(null);
@@ -875,7 +1312,7 @@ test("serializes two operators on one request and two projects on one address", 
   ).toBe(1);
 });
 
-test("counts hidden publications for the owner, serializes the last slot and releases expired slots", async () => {
+test("publishes three active projects for one owner, including concurrent requests", async () => {
   const owner = await user();
   const [a, b, c] = await Promise.all([
     fixture(owner.id),
@@ -883,27 +1320,19 @@ test("counts hidden publications for the owner, serializes the last slot and rel
     fixture(owner.id),
   ]);
   expect((await publish(a.request.id, a.input)).status).toBe(201);
-  await db.publication.update({
-    where: { projectId: a.project!.id },
-    data: { visible: false },
-  });
-  const results = await Promise.all([
+  const responses = await Promise.all([
     publish(b.request.id, b.input, admin),
     publish(c.request.id, c.input, secondAdmin),
   ]);
-  expect(results.map(({ status }) => status).sort()).toEqual([201, 409]);
-  await expectError(
-    results.find(({ status }) => status === 409)!,
-    409,
-    "PUBLICATION_LIMIT_REACHED",
-  );
-  const failed = results[0].status === 409 ? b : c;
-  await expectDraft(failed.project!.id, failed.request.id);
-  await db.publication.update({
-    where: { projectId: a.project!.id },
-    data: { expiresAt: new Date(0) },
+  expect(responses.map(({ status }) => status)).toEqual([201, 201]);
+  const active = await db.publication.count({
+    where: {
+      project: { ownerId: owner.id },
+      visible: true,
+      expiresAt: { gt: new Date() },
+    },
   });
-  expect((await publish(failed.request.id, failed.input)).status).toBe(201);
+  expect(active).toBe(3);
 });
 
 test("rolls back address, snapshot and project changes when a later write fails", async () => {

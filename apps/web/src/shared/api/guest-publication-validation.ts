@@ -49,29 +49,274 @@ function validDimension(value: unknown): boolean {
   );
 }
 
+function hasText(value: unknown, fields: readonly string[]): boolean {
+  return (
+    record(value) && fields.every((field) => typeof value[field] === "string")
+  );
+}
+
+function isTogetherContent(content: Record<string, unknown>): boolean {
+  return (
+    (content.locale === "ru" || content.locale === "en") &&
+    hasText(content.names, ["first", "second"]) &&
+    hasText(content.event, ["date", "startTime", "timeZone"]) &&
+    hasText(content.venue, ["name", "address"]) &&
+    hasText(content.photo, ["alt"]) &&
+    record(content.note) &&
+    typeof content.note.enabled === "boolean" &&
+    hasText(content.note, ["heading", "body"]) &&
+    hasText(content.copy, [
+      "heroLabel",
+      "separator",
+      "intro",
+      "eventHeading",
+      "dateLabel",
+      "venueLabel",
+      "photoHeading",
+      "rsvpHeading",
+      "rsvpIntro",
+      "rsvpAction",
+      "signoff",
+    ])
+  );
+}
+
+function isConfettiContent(content: Record<string, unknown>): boolean {
+  return (
+    (content.locale === "ru" || content.locale === "en") &&
+    typeof content.celebrantName === "string" &&
+    !("names" in content) &&
+    hasText(content.event, ["date", "startTime", "timeZone"]) &&
+    hasText(content.venue, ["name", "address"]) &&
+    hasText(content.photo, ["alt"]) &&
+    record(content.note) &&
+    typeof content.note.enabled === "boolean" &&
+    hasText(content.note, ["heading", "body"]) &&
+    hasText(content.copy, [
+      "invitationLabel",
+      "intro",
+      "whenHeading",
+      "whereHeading",
+      "dateLabel",
+      "timeLabel",
+      "photoHeading",
+      "rsvpHeading",
+      "rsvpIntro",
+      "rsvpAction",
+      "signoff",
+    ])
+  );
+}
+
+function isAnniversaryContent(content: Record<string, unknown>): boolean {
+  return (
+    (content.locale === "ru" || content.locale === "en") &&
+    typeof content.celebrant === "string" &&
+    !("names" in content) &&
+    hasText(content.event, ["date", "startTime", "timeZone"]) &&
+    hasText(content.venue, ["name", "address"]) &&
+    hasText(content.photo, ["alt"]) &&
+    record(content.note) &&
+    typeof content.note.enabled === "boolean" &&
+    hasText(content.note, ["text"]) &&
+    hasText(content.copy, [
+      "eyebrow",
+      "letter",
+      "noteHeading",
+      "placeHeading",
+      "dateLabel",
+      "caption",
+      "photoHeading",
+      "rsvpHeading",
+      "rsvpIntro",
+      "rsvpAction",
+      "signoff",
+    ])
+  );
+}
+
+function isOliveLetterContent(content: Record<string, unknown>): boolean {
+  const { photo, palette, program } = content;
+  return (
+    (content.locale === "ru" || content.locale === "en") &&
+    [
+      "letter_1",
+      "letter_2",
+      "name_1",
+      "name_2",
+      "date",
+      "invitation_text",
+      "welcome_text",
+      "greeting",
+      "message",
+      "signOff",
+      "guestArrivalTime",
+      "venue",
+      "mapUrl",
+      "programTitle",
+      "dressTitle",
+      "dressText",
+      "giftsTitle",
+      "giftsText",
+    ].every((key) => typeof content[key] === "string") &&
+    record(photo) &&
+    (photo.mediaId === null || typeof photo.mediaId === "string") &&
+    typeof photo.alt === "string" &&
+    Array.isArray(palette) &&
+    palette.length === 4 &&
+    palette.every(
+      (color) => typeof color === "string" && /^#[\da-f]{6}$/i.test(color),
+    ) &&
+    Array.isArray(program) &&
+    program.length <= 5 &&
+    program.every(
+      (stage) =>
+        record(stage) &&
+        typeof stage.id === "string" &&
+        ["arrival", "ceremony", "photos", "dinner", "dancing"].includes(
+          stage.id,
+        ) &&
+        typeof stage.enabled === "boolean" &&
+        typeof stage.time === "string" &&
+        typeof stage.title === "string" &&
+        typeof stage.description === "string",
+    )
+  );
+}
+
 export function isGuestPublication(value: unknown): boolean {
   if (
     !record(value) ||
-    value.templateVersionId !== "wedding-garden-v1" ||
+    (value.templateVersionId !== "wedding-garden-v1" &&
+      value.templateVersionId !== "wedding-together-v1" &&
+      value.templateVersionId !== "birthday-confetti-v1" &&
+      value.templateVersionId !== "birthday-anniversary-v1" &&
+      value.templateVersionId !== "olive-letter-v1" &&
+      value.templateVersionId !== "green-garden-v1" &&
+      value.templateVersionId !== "romantic-v1" &&
+      value.templateVersionId !== "watercolor-roses-v1") ||
     typeof value.snapshotId !== "string" ||
     !isProjectId(value.snapshotId) ||
     !record(value.content)
   )
     return false;
   if (
-    !record(value.rsvp) ||
-    value.rsvp.formVersionId !== value.snapshotId ||
-    value.rsvp.schema !== "garden-v1" ||
-    value.rsvp.nameMaxLength !== 80 ||
-    value.rsvp.maxCompanions !== 2
+    value.templateVersionId === "olive-letter-v1"
+      ? value.rsvp !== null
+      : !record(value.rsvp) ||
+        value.rsvp.formVersionId !== value.snapshotId ||
+        value.rsvp.schema !== "garden-v1" ||
+        value.rsvp.nameMaxLength !== 80 ||
+        value.rsvp.maxCompanions !== 2
   )
     return false;
-  if (value.cover === null) return value.content.heroMediaId === null;
+  const content = value.content;
+  const greenGarden = value.templateVersionId === "green-garden-v1";
+  if (value.templateVersionId === "watercolor-roses-v1")
+    return (
+      value.cover === null &&
+      !("photo" in content) &&
+      !("heroMediaId" in content) &&
+      (content.locale === "ru" || content.locale === "en") &&
+      hasText(content, [
+        "firstName",
+        "secondName",
+        "date",
+        "greeting",
+        "message",
+        "dressCode",
+        "venueName",
+        "venueAddress",
+        "venueNote",
+      ]) &&
+      Array.isArray(content.palette) &&
+      content.palette.length <= 5 &&
+      content.palette.every(
+        (color) => typeof color === "string" && /^#[\da-f]{6}$/i.test(color),
+      ) &&
+      Array.isArray(content.schedule) &&
+      content.schedule.length <= 5 &&
+      content.schedule.every((item) => hasText(item, ["time", "description"]))
+    );
+  if ("venueAddress" in content) return false;
+  if (value.templateVersionId === "romantic-v1")
+    return (
+      value.cover === null &&
+      !("photo" in content) &&
+      !("heroMediaId" in content) &&
+      (content.locale === "ru" || content.locale === "en") &&
+      hasText(content, [
+        "firstName",
+        "secondName",
+        "date",
+        "greeting",
+        "message",
+        "ceremony",
+        "venue",
+        "dressCode",
+        "transfer",
+        "gifts",
+        "signoff",
+      ]) &&
+      Array.isArray(content.schedule) &&
+      content.schedule.length <= 5 &&
+      content.schedule.every((item) => hasText(item, ["time", "description"]))
+    );
+  if (greenGarden !== "schedule" in content || "ceremony" in content)
+    return false;
+  if ("letter_1" in content && value.templateVersionId !== "olive-letter-v1")
+    return false;
+  if (
+    "celebrant" in content &&
+    value.templateVersionId !== "birthday-anniversary-v1"
+  )
+    return false;
+  const together = value.templateVersionId === "wedding-together-v1";
+  if (
+    greenGarden
+      ? !isGreenGardenContent(content) || "heroMediaId" in content
+      : value.templateVersionId === "olive-letter-v1"
+        ? !isOliveLetterContent(content) || "heroMediaId" in content
+        : value.templateVersionId === "birthday-anniversary-v1"
+          ? !isAnniversaryContent(content) || "heroMediaId" in content
+          : value.templateVersionId === "birthday-confetti-v1"
+            ? !isConfettiContent(content) || "heroMediaId" in content
+            : together
+              ? !isTogetherContent(content) || "heroMediaId" in content
+              : "photo" in content
+  )
+    return false;
+  const photoId = record(content.photo)
+    ? content.photo.mediaId
+    : content.heroMediaId;
+  if (value.cover === null) return photoId === null;
   return (
     record(value.cover) &&
     validDimension(value.cover.width) &&
     validDimension(value.cover.height) &&
-    value.content.heroMediaId === value.snapshotId
+    photoId === value.snapshotId
+  );
+}
+
+function isGreenGardenContent(content: Record<string, unknown>): boolean {
+  return (
+    (content.locale === "ru" || content.locale === "en") &&
+    hasText(content, [
+      "firstName",
+      "secondName",
+      "date",
+      "greeting",
+      "message",
+      "dressText",
+      "gifts",
+    ]) &&
+    hasText(content.photo, ["alt"]) &&
+    Array.isArray(content.palette) &&
+    content.palette.every(
+      (color) => typeof color === "string" && /^#[\da-f]{6}$/i.test(color),
+    ) &&
+    Array.isArray(content.schedule) &&
+    content.schedule.every((item) => hasText(item, ["time", "description"]))
   );
 }
 

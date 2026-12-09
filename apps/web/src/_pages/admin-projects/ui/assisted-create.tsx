@@ -44,7 +44,7 @@ export function AssistedCreate({
   const stale =
     error?.code === "REQUEST_STATE_CONFLICT" ||
     error?.code === "REQUEST_PROJECT_EXISTS";
-  const templates = catalog.data?.items ?? [];
+  const templates = catalog.data?.items.filter((item) => !item.demoOnly) ?? [];
   const submit = form.handleSubmit(({ title, templateVersionId }) =>
     action.run(
       () =>

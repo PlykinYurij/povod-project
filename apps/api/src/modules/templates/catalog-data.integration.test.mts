@@ -122,7 +122,51 @@ async function create(
   });
 }
 
-test("categories are localized and filtering does not promise unimplemented designs", async () => {
+function templateIds(items: TemplateCatalogDto["items"]) {
+  return items.map(({ templateId }) => templateId).sort();
+}
+
+test("Green Garden draft can be created, saved and reopened by its owner", async () => {
+  const member = await owner();
+  const stranger = await owner();
+  const response = await create(member.cookie, randomUUID(), "green-garden-v1");
+  expect(response.status).toBe(201);
+  const draft = (await response.json()) as ProjectDto;
+  expect(draft.content).toMatchObject({
+    firstName: "",
+    secondName: "",
+    schedule: [],
+    photo: { mediaId: null, alt: "" },
+  });
+  const content = {
+    ...draft.content,
+    firstName: "Артём",
+    secondName: "Полина",
+    date: "2027-08-15",
+    schedule: [{ time: "14:30", description: "Регистрация" }],
+  };
+  const path = `${url}/api/v1/projects/${draft.id}`;
+  const saved = await fetch(`${path}/draft`, {
+    method: "PATCH",
+    headers: {
+      ...(await csrfHeaders(url, member.cookie)),
+      Origin: TEST_ORIGIN,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      expectedRevision: draft.revision,
+      title: draft.title,
+      content,
+    }),
+  });
+  expect(saved.status).toBe(200);
+  const opened = await fetch(path, { headers: { Cookie: member.cookie } });
+  expect(opened.status).toBe(200);
+  expect(await opened.json()).toMatchObject({ content, revision: draft.revision + 1 });
+  expect((await fetch(path, { headers: { Cookie: stranger.cookie } })).status).toBe(404);
+});
+
+test("categories are localized and filtering returns only the selected designs", async () => {
   const ru = await catalog("?locale=ru&category=wedding");
   const en = await catalog("?category=wedding&locale=en");
   expect(
@@ -131,14 +175,24 @@ test("categories are localized and filtering does not promise unimplemented desi
   expect(
     en.categories.find((category) => category.id === "wedding")?.title,
   ).toBe("Wedding");
-  expect(ru.items).toHaveLength(1);
-  expect(ru.items[0]).toMatchObject({
+  expect(templateIds(ru.items)).toEqual([
+    "green-garden",
+    "olive-letter",
+    "quiet-garden",
+    "romantic",
+    "vdvoem",
+    "watercolor-roses",
+  ]);
+  expect(ru.items.find(({ templateId }) => templateId === "quiet-garden")).toMatchObject({
     templateId: "quiet-garden",
     categoryId: "wedding",
     templateVersionId: "wedding-garden-v1",
     schemaVersion: 1,
   });
-  expect((await catalog("?category=birthday")).items).toEqual([]);
+  expect(templateIds((await catalog("?category=birthday")).items)).toEqual([
+    "anniversary",
+    "confetti",
+  ]);
   expect((await catalog("?category=unknown-category")).items).toEqual([]);
 });
 
@@ -157,12 +211,14 @@ test("price is either explicitly unconfigured or integer RUB with its version", 
     where: { id: "quiet-garden" },
     data: { priceMinor: null },
   });
-  expect((await catalog()).items[0].price).toBeNull();
+  const garden = async () =>
+    (await catalog()).items.find(({ templateId }) => templateId === "quiet-garden");
+  expect((await garden())?.price).toBeNull();
   await db.template.update({
     where: { id: "quiet-garden" },
     data: { priceMinor: 123456, priceVersion: { increment: 1 } },
   });
-  expect((await catalog()).items[0].price).toEqual({
+  expect((await garden())?.price).toEqual({
     amountMinor: 123456,
     currency: "RUB",
     version: initialTemplate.priceVersion + 1,
@@ -192,7 +248,9 @@ test.each(["template", "version", "category"])(
         where: { id: "wedding" },
         data: { active: false },
       });
-    expect((await catalog()).items).toEqual([]);
+    expect(templateIds((await catalog()).items)).toEqual(
+      hidden === "category" ? ["anniversary", "confetti"] : ["anniversary", "confetti", "green-garden", "olive-letter", "romantic", "vdvoem", "watercolor-roses"],
+    );
     expect((await create(user.cookie)).status).toBe(404);
     const replay = await create(user.cookie, key);
     expect(replay.status).toBe(200);
@@ -223,7 +281,15 @@ test("a DB row cannot enable an unknown renderer or schema", async () => {
     where: { id: "wedding-garden-v1" },
     data: { rendererKey: "unshipped-renderer" },
   });
-  expect((await catalog()).items).toEqual([]);
+  expect(templateIds((await catalog()).items)).toEqual([
+    "anniversary",
+    "confetti",
+    "green-garden",
+    "olive-letter",
+    "romantic",
+    "vdvoem",
+    "watercolor-roses",
+  ]);
   expect((await create(user.cookie)).status).toBe(404);
 });
 
@@ -257,7 +323,9 @@ test("SQL constraints reject negative price and two available versions", async (
       defaultsVersion: 1,
     },
   });
-  expect((await catalog()).items).toHaveLength(1);
+  expect((await catalog()).items
+    .filter(({ templateId }) => templateId === "quiet-garden")
+    .map(({ templateVersionId }) => templateVersionId)).toEqual(["wedding-garden-v1"]);
 });
 
 test("project FK refuses an unknown version and keeps saved JSONB intact", async () => {

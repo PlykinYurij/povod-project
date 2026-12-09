@@ -1,5 +1,7 @@
 "use client";
 
+import { watercolorRosesMissingFields } from "@entities/invitation/watercolor-roses-required";
+
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
@@ -8,6 +10,7 @@ import {
   usePrivateSession,
 } from "@entities/identity";
 import { PrivateGardenPreview } from "@widgets/private-garden-preview";
+import { greenGardenMissingFields } from "@entities/invitation/green-garden-required";
 import { PublicationRequestPanel } from "@features/request-service";
 import { ApiRequestError, useGetProject } from "@shared/api";
 import { projectEditorHref } from "@shared/config/project-navigation";
@@ -40,8 +43,50 @@ function SavedPreview({ projectId }: { projectId: string }) {
   if (!project.data)
     return <SessionFailure retry={() => void project.refetch()} />;
   const saved = project.data;
-  if (saved.templateVersionId !== "wedding-garden-v1")
+  if (
+    !(
+      saved.templateVersionId === "wedding-garden-v1" &&
+      "program" in saved.content
+    ) &&
+    !(
+      saved.templateVersionId === "wedding-together-v1" &&
+      "photo" in saved.content &&
+      "names" in saved.content
+    ) &&
+    !(
+      (saved.templateVersionId === "birthday-confetti-v1" &&
+        "celebrantName" in saved.content) ||
+      (saved.templateVersionId === "birthday-anniversary-v1" &&
+        "celebrant" in saved.content) ||
+      (saved.templateVersionId === "watercolor-roses-v1" &&
+        "venueAddress" in saved.content) ||
+      (saved.templateVersionId === "romantic-v1" &&
+        "ceremony" in saved.content) ||
+      (saved.templateVersionId === "green-garden-v1" &&
+        "schedule" in saved.content &&
+        !("ceremony" in saved.content) &&
+        !("venueAddress" in saved.content)) ||
+      (saved.templateVersionId === "olive-letter-v1" &&
+        "letter_1" in saved.content)
+    )
+  )
     return <Alert role="alert">{t("unsupported")}</Alert>;
+  const canRequestFirstPublication =
+    saved.canEditDraft && saved.firstPublishedAt === null;
+  const missing =
+    "venueAddress" in saved.content
+      ? watercolorRosesMissingFields(
+          saved.title,
+          saved.content,
+          saved.content.locale,
+        )
+      : "schedule" in saved.content
+        ? greenGardenMissingFields(
+            saved.title,
+            saved.content,
+            saved.content.locale,
+          )
+        : [];
 
   return (
     <Stack gap="lg">
@@ -50,12 +95,19 @@ function SavedPreview({ projectId }: { projectId: string }) {
       <Text>
         {t(isGardenComplete(saved) ? "contentComplete" : "incomplete")}
       </Text>
+      {missing.length > 0 && (
+        <ul>
+          {missing.map((label) => (
+            <li key={label}>{label}</li>
+          ))}
+        </ul>
+      )}
       {saved.canEditDraft && (
         <Anchor component={Link} href={projectEditorHref(projectId)}>
           {t("edit")}
         </Anchor>
       )}
-      {saved.canEditDraft && (
+      {canRequestFirstPublication && (
         <Anchor href="#publication-request">{t("requestJump")}</Anchor>
       )}
       <PrivateGardenPreview
@@ -63,7 +115,7 @@ function SavedPreview({ projectId }: { projectId: string }) {
         content={saved.content}
         rsvp={<p>{t("guestFormPreview")}</p>}
       />
-      {saved.canEditDraft && (
+      {canRequestFirstPublication && (
         <PublicationRequestPanel
           projectId={projectId}
           revision={saved.revision}

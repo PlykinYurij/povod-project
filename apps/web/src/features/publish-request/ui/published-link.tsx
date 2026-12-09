@@ -2,19 +2,34 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { safePublicationUrl, type PublicationReceiptDto } from "@shared/api";
+import { safePublicationUrl } from "@shared/api";
 import { Button, Group, Stack, Text, TextInput } from "@shared/ui";
 
-export function PublishedLink({ receipt }: { receipt: PublicationReceiptDto }) {
+function openUrl(value: string) {
+  const url = new URL(value);
+  if (
+    process.env.NODE_ENV !== "production" &&
+    typeof window !== "undefined" &&
+    ["127.0.0.1", "localhost"].includes(window.location.hostname) &&
+    url.hostname.endsWith(".invite.localhost")
+  ) {
+    url.protocol = "http:";
+    url.port = window.location.port;
+  }
+  return url.href;
+}
+
+export function PublishedLink({ publicationUrl }: { publicationUrl: string }) {
   const t = useTranslations("AdminPublish");
   const [copy, setCopy] = useState<"idle" | "copied" | "manual">("idle");
-  if (!safePublicationUrl(receipt.url)) {
+  if (!safePublicationUrl(publicationUrl)) {
     return <Text role="alert">{t("invalidReceipt")}</Text>;
   }
+  const url = openUrl(publicationUrl);
 
   async function copyLink() {
     try {
-      await navigator.clipboard.writeText(receipt.url);
+      await navigator.clipboard.writeText(url);
       setCopy("copied");
     } catch {
       setCopy("manual");
@@ -26,7 +41,7 @@ export function PublishedLink({ receipt }: { receipt: PublicationReceiptDto }) {
       <Text fw={600}>{t("published")}</Text>
       <TextInput
         label={t("linkLabel")}
-        value={receipt.url}
+        value={url}
         readOnly
         onFocus={(event) => event.currentTarget.select()}
         w="100%"
@@ -37,7 +52,7 @@ export function PublishedLink({ receipt }: { receipt: PublicationReceiptDto }) {
         </Button>
         <Button
           component="a"
-          href={receipt.url}
+          href={url}
           target="_blank"
           rel="noopener noreferrer"
         >

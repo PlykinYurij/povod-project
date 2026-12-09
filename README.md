@@ -1,28 +1,10 @@
 # Повод
 
-**Смена модели MVP D-38/39:** [новая концепция](docs/product/mvp-v2.md), [архитектура заявок/admin publish](docs/architecture/assisted-publication.md), [модель БД и типизация](docs/architecture/assisted-data-model.md), [актуальный backlog](docs/product/backlog-v2.md). Клиент готовит черновик/preview/заявку, публикует только admin. Новые заявки/роли/публикация ещё не реализованы; существующий код и команды запуска ниже сохранены.
+Сервис сайтов-приглашений. Владелец создаёт черновик и отправляет заявку. Администратор публикует приглашение, по которому гости отправляют RSVP.
 
-Актуально 20.11.2026: identity, каталог/демо и схема контента уже в main; [E2-02: private draft API](docs/product/e2-02-private-drafts.md) подготовлен к ревью. [Локальный запуск и проверка](docs/operations/private-drafts.md), [QA](docs/qa/e2-02-private-drafts-report.md). Редактора/загрузки фото/публикации пока нет; исторические строки ниже о неготовом web identity больше не актуальны.
+## Локальная разработка на Windows
 
-Web login/account: [запуск и приёмка](docs/operations/web-sign-in.md), [QA и границы](docs/qa/e1-04b-web-report.md). Next-intl 4.15.1 разрешена владельцем для разработки/проверок и публикации ветки; production отдельно.
-
-Backend E1-04d: [регистрация теперь требует email-код](docs/operations/registration-confirmation.md). Start 202 без сессии → confirm 201 с автовходом. Web-формы и production-транспорт ещё не реализованы; инструкции ниже о старом немедленном register — история прежних этапов.
-
-Backend E1-04c: [восстановление пароля по коду и локальный inbox](docs/operations/password-reset.md). Web-формы ещё нет; регистрация с email-кодом D-30 остаётся отдельной E1-04d.
-
-Backend E1-04b: [автовход, вход/выход, cookie/CSRF и ручная приёмка](docs/operations/sessions.md). Для POST auth теперь нужен bootstrap; старый stateless register больше не контракт. Web-форма пока не реализована.
-
-Backend регистрации E1-04: [проверка и Swagger](docs/operations/registration.md). HTTP API 3001, PostgreSQL 15432 — SQL, не веб-страница. Web-форма ещё впереди; backend автоматического входа — E1-04b.
-
-Сервис сайтов-приглашений. Реализованы технический каркас, CI и сборка по SHA. Локальные PostgreSQL dev/test — [запуск и проверки](docs/operations/local-postgres.md). Редактора, web-формы входа и публикации приглашений пока нет; backend identity использует PostgreSQL.
-
-E1-06 добавляет [Prisma, техническую миграцию и тесты БД](docs/operations/database-migrations.md). Для них отдельная команда `npm run test:database`; обычный `npm test` по-прежнему работает без БД.
-
-## Требования и установка
-
-Windows PowerShell, Node **26.13.0**, npm **11.20.0**. Версии зафиксированы в package.json / .node-version; несовместимая версия отклоняется npm через engine-strict. Docker, глобальный Nest CLI, pnpm и секреты этому этапу не нужны.
-
-Из корня репозитория:
+Нужны PowerShell, Git, Node.js **26.13.0**, npm **11.20.0** и запущенный Docker Desktop с Linux engine для PostgreSQL. Все команды ниже выполняются из корня репозитория.
 
 ```powershell
 node --version
@@ -30,72 +12,104 @@ npm --version
 npm ci
 ```
 
-Установка одна для обоих workspace, используется корневой package-lock.json. Не выполнять отдельный install и не создавать lockfile внутри apps.
+При первом запуске создайте настройки PostgreSQL и корневой файл доступа:
 
-## Локальный запуск
+```powershell
+node scripts/local-db.mjs init
+node scripts/local-access-env.mjs
+```
 
-В первом терминале из корня:
+Если `infra/local/.env.local` уже существует, пропустите `init`. Скрипт доступа создаёт новый [корневой .env](.env) один раз и сохраняет существующий файл. Оба файла игнорируются Git. Docker и команды БД используют `infra/local/.env.local`. Если рабочие параметры PostgreSQL изменились, обновите соответствующие поля в корневом файле для подключения через WebStorm.
+
+Запустите PostgreSQL, примените миграции и запустите API:
+
+```powershell
+node scripts/local-db.mjs up
+node scripts/local-db.mjs check
+npm run db:migrate:dev
+npm run dev:api:database
+```
+
+В другом терминале запустите frontend:
 
 ```powershell
 npm run dev:web
 ```
 
-Открыть [http://127.0.0.1:3000](http://127.0.0.1:3000): заголовок «Повод» и сообщение, что создание приглашений пока недоступно.
+- [Сайт](http://127.0.0.1:3000/) и [вход](http://127.0.0.1:3000/login).
+- [Swagger](http://127.0.0.1:3001/api/docs).
+- `Invoke-RestMethod http://127.0.0.1:3001/health` проверяет процесс API. `Invoke-RestMethod http://127.0.0.1:3001/api/v1/templates` проверяет чтение каталога из PostgreSQL. При ошибке «База данных не настроена» проверьте, что API запущен через `npm run dev:api:database`.
+- Порт PostgreSQL из `LOCAL_PG_PORT` предназначен для SQL-клиента. Подключение в WebStorm описано в [инструкции PostgreSQL](docs/operations/local-postgres.md).
 
-Во втором терминале из корня:
+### Доступы из корневого .env
+
+| Где используются | Логин | Пароль |
+| --- | --- | --- |
+| Кабинет в локальной разработке | `LOCAL_APP_EMAIL` | `LOCAL_APP_PASSWORD` |
+| PostgreSQL для разработки | `LOCAL_DEV_DB_USER` | `LOCAL_DEV_PASSWORD` |
+| PostgreSQL для тестов | `LOCAL_TEST_DB_USER` | `LOCAL_TEST_PASSWORD` |
+| HTTPS-шлюз локального стенда | `LOCAL_STAGE_USERNAME` | `LOCAL_STAGE_PASSWORD` |
+
+В WebStorm задайте хост `LOCAL_DB_HOST`, порт `LOCAL_PG_PORT` и имя базы, совпадающее с именем соответствующей роли. Служебный пароль bootstrap остаётся в конфигурации Docker и для входа в приложение и WebStorm не нужен.
+
+Значения `LOCAL_APP_EMAIL` и `LOCAL_APP_PASSWORD` предназначены для самостоятельной регистрации тестового пользователя. Откройте [регистрацию](http://127.0.0.1:3000/register), заполните форму и возьмите код из самого свежего подходящего JSON в каталоге `.local-mail` в корне. Повторный вход использует уже созданный аккаунт. Если у вас есть свой локальный аккаунт, можно записать его данные в эти поля. [Локальная почта и восстановление](docs/operations/web-identity.md)
+
+Для входа в [админку](http://127.0.0.1:3000/admin/projects) сначала получите UUID своего подтверждённого аккаунта из поля `user.id` ответа `GET /api/v1/auth/session` в браузере с активной сессией. Назначьте роль, подставив UUID:
 
 ```powershell
-npm run dev:api
+node scripts/admin-role.mjs grant dev USER_UUID
 ```
 
-В третьем терминале:
+Используйте те же email и пароль. Отзыв роли и проверка прав описаны в [инструкции администратора](docs/operations/admin-access.md).
+
+### Фото, воркеры и проверки
+
+Для фото настройте отдельное приватное S3-совместимое хранилище. В окружении API и воркера задайте `MEDIA_S3_ENDPOINT`, `MEDIA_S3_REGION`, `MEDIA_S3_BUCKET` и отдельные ключи SDK. Значения можно хранить в корневом `.env` и передать API и воркеру в их терминалах через `node --env-file=.env scripts/api-dev.mjs` и `node --env-file=.env scripts/photo-worker-dev.mjs` соответственно. Сначала выполните `npm run build --workspace @povod/api` для воркера. [Хранилище фото](docs/operations/photo-storage.md)
+
+Воркер истечения публикаций запускается из сборки API. Для стандартной локальной БД его подключение можно получить без вывода строки подключения:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:3001/health
+npm run build --workspace @povod/api
+$previousDatabaseUrl = $env:DATABASE_URL
+$env:DATABASE_URL = node --input-type=module -e "import { localDatabaseUrl } from './scripts/local-database-url.mjs'; console.log(localDatabaseUrl('dev'))"
+try { npm run worker:publication-expiry --workspace=@povod/api }
+finally { $env:DATABASE_URL = $previousDatabaseUrl }
 ```
-
-Ожидаются HTTP 200, application/json и `{"status":"ok"}` (PowerShell выводит разобранный объект). Это проверка процесса, не готовности БД или продукта. Web пока не запрашивает API. Оба сервиса слушают только 127.0.0.1.
-
-Остановка — Ctrl+C в каждом терминале; если cmd спрашивает о завершении пакетного файла, подтвердить. Затем те же команды запускают приложения повторно. Не завершать все процессы node на компьютере. При занятом порте найти свой прежний процесс или выбрать другой порт; не считать ошибку запуска успехом. API dev-watch после ошибки продолжает ждать изменений, тогда как production start завершится с ненулевым кодом.
-
-API поддерживает `PORT` (целое 1..65535). В PowerShell для другого порта: `$env:PORT = '3101'`, затем `npm run dev:api`; после остановки — `Remove-Item Env:PORT`. Другой web-порт передаётся прямо workspace-команде: `npm run dev --workspace=@povod/web -- --port 3100`.
-
-## Проверка и production-сборка локально
 
 ```powershell
 npm run typecheck
 npm run build
+npm test
+npm run db:migrate:test
+npm run test:database
 ```
 
-Обе команды проверяют оба workspace. Web typecheck сначала выполняет `next typegen`, поэтому работает и до первого build/dev. `.next`, dist, next-env.d.ts и tsbuildinfo — генерируемые файлы, в Git не входят. Автодополнение AGENTS со стороны Next отключено в next.config.ts: инструкции поддерживает команда.
+Для остановки web, API и воркеров нажмите Ctrl+C в соответствующих терминалах. `node scripts/local-db.mjs stop` останавливает PostgreSQL с сохранением данных.
 
-После build можно в двух терминалах выполнить:
+## Закрытый dev-стенд на этом компьютере
+
+Это **локальный HTTPS-стенд** для готового комплекта. Базовый режим проверяет главную, статику, закрытый вход и `/api/health`. Режим с отдельной временной PostgreSQL дополнительно открывает чтение каталога по `/api/v1/templates`. Для кабинета, публикаций, медиа, RSVP и почты используйте запуск разработки выше.
+
+1. Используйте готовый Windows-комплект либо соберите новый на чистом коммите. Сохраните из результата `output`, `sha` и `manifestSha256`. Для чужого комплекта берите SHA и хеш из доверенного отчёта сборки.
+2. Запустите шлюз с корневым `.env`. На Windows скрипт использует OpenSSL из Git for Windows по пути `C:/Program Files/Git/usr/bin/openssl.exe`.
+3. Откройте напечатанный URL `https://127.0.0.1:<порт>/`. В диалоге браузера используйте поля `LOCAL_STAGE_USERNAME` и `LOCAL_STAGE_PASSWORD`. Сертификат временный и самоподписанный. Для проверки через CLI можно указать его путь из поля `certificate`.
 
 ```powershell
-npm run start:web
+npm run artifact:create
+$candidateDir = Read-Host 'output'
+$candidateSha = Read-Host 'sha'
+$candidateDigest = Read-Host 'manifestSha256'
+node --env-file=.env scripts/artifact/local-stage.mjs --serve $candidateDir $candidateSha $candidateDigest
 ```
+
+Для проверки каталога запустите Docker Desktop, проверьте `docker version` в этом терминале и наличие локального образа `postgres:17.12-bookworm`. Если Docker Desktop установлен, но команда не найдена, откройте новый терминал после перезапуска WebStorm. Затем выполните:
 
 ```powershell
-npm run start:api
+node --env-file=.env scripts/artifact/local-stage.mjs --database --serve $candidateDir $candidateSha $candidateDigest
 ```
 
-Используются те же порты; сначала остановить dev. В production-командах нет watch. API build — TypeScript, dev — встроенный Node watch + ts-node, сохраняющий decorators metadata; отдельный Nest CLI не требуется. Это локальная проверка сборки, не настроенный production-деплой. Сборка API пока не очищает старые dist-файлы: для воспроизводимой приёмки использована чистая копия; выпуск неизменяемого артефакта отдельно E1-07.
+Откройте `/api/v1/templates` по адресу шлюза. Стенд применяет миграции из выбранного комплекта и даёт экземпляру API доступ только на чтение каталога. База разработки, её учётные данные и данные из неё при этом не используются.
 
-Отдельные команды из `apps/web` или `apps/api`: `npm run dev`, `npm run typecheck`, `npm run build`, `npm run start`. Устанавливать зависимости всё равно из корня. Корневой `npm test` запускает Vitest-тесты целостности build-комплекта; тестов бизнес-функций/E2E/lint/format scripts пока нет, они вводятся по реальному объёму.
+`curl.exe --cacert <certificate> -u <username> <url>` запрашивает пароль интерактивно. Остановите стенд через Ctrl+C. Для учения с переключением версий нужны два комплекта. [Команда репетиции и ожидаемые статусы](docs/operations/local-stage.md)
 
-Для чистой зафиксированной ветки добавлен `npm run artifact:create`: собирает отдельный runtime-комплект по SHA и проверяет его вне исходного checkout. Проверка скачанного комплекта: `npm run artifact:verify -- <каталог> <SHA> <доверенный-manifest-SHA256>`; preview требует `--allow-preview`. [Инструкция и ограничения платформы](docs/operations/artifacts.md), [фактические результаты](docs/qa/e1-07-report.md). Это не деплой и не сборка каждого приглашения.
-
-## Документы и приёмка
-
-[CI](.github/workflows/ci.yml) проверяет установку, типы и сборки на Windows/Linux для push и PR. [Описание и обязательность проверок main](docs/operations/ci.md), [отчёт E1-02](docs/qa/e1-02-report.md). Деплой этим workflow не выполняется.
-
-- [Отчёт проверок E1-01](docs/qa/e1-01-report.md), [карточка](docs/product/first-task.md), [версии E1-00](docs/operations/toolchain.md).
-- [Контракт технического этапа](docs/architecture/skeleton-contract.md), [backlog](docs/product/backlog.md), [статус](docs/preparation-status.md).
-- [Макет первого продуктового сценария](docs/design/first-flow.html): открыть локальный файл в браузере. Это автономная демонстрация без настоящего API и сохранения.
-- [Продуктовая карта](docs/product/README.md), [архитектура](docs/architecture/README.md), [правила агентам](AGENTS.md).
-
-Для приёмки повторить установку/два dev-запуска, открыть web и health, выполнить typecheck/build. Для макета пройти шаблон → редактор → предпросмотр → публикация со свободным адресом → гостевая → RSVP; ошибки переключаются демонстрационными контролами. Макет не является реализацией этого сценария в apps/web.
-
-Права администратора (local dev/test): [назначение, отзыв и проверка](docs/operations/admin-access.md). Реализован только защищённый API-доступ; приватная таблица заявок/публикация будут следующими этапами.
-
-Каталог теперь читает PostgreSQL: [запуск/проверка категорий и цены](docs/operations/template-catalog.md). Для него используйте dev:api:database; обычный dev:api без DB продолжает обслуживать /health, каталог вернёт 503.
+[План выпуска](docs/operations/release-plan.md) · [Продукт и backlog](docs/product/README.md) · [Архитектура](docs/architecture/README.md) · [CI](docs/operations/ci.md) · [Правила проекта](AGENTS.md)

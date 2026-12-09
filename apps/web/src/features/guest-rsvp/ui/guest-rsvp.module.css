@@ -3,7 +3,7 @@
 .field,
 .options {
   display: grid;
-  gap: var(--garden-space-xs);
+  gap: var(--garden-space-xs, 0.5rem);
   text-align: start;
   min-inline-size: 0;
 }
@@ -11,10 +11,10 @@
 .form {
   width: min(100%, 28rem);
   margin-inline: auto;
-  gap: var(--garden-space-sm);
-  padding: var(--garden-space-md);
-  background: var(--garden-paper);
-  border: 1px solid var(--garden-line);
+  gap: var(--garden-space-sm, 1rem);
+  padding: var(--garden-space-md, 1.5rem);
+  background: var(--garden-paper, #f7f6ed);
+  border: 1px solid var(--garden-line, #c8cebb);
 }
 
 .fields,
@@ -25,7 +25,7 @@
 }
 
 .fields {
-  gap: var(--garden-space-sm);
+  gap: var(--garden-space-sm, 1rem);
 }
 .options legend {
   padding: 0;
@@ -33,7 +33,7 @@
 .options label {
   display: flex;
   align-items: center;
-  gap: var(--garden-space-xs);
+  gap: var(--garden-space-xs, 0.5rem);
   min-height: 2rem;
 }
 .field input,
@@ -41,26 +41,26 @@
 .form button {
   font: inherit;
   min-height: 2.75rem;
-  padding: var(--garden-space-xs);
-  border: 1px solid var(--garden-line);
+  padding: var(--garden-space-xs, 0.5rem);
+  border: 1px solid var(--garden-muted, #76816b);
   border-radius: 0.25rem;
-  background: var(--garden-paper);
-  color: var(--garden-ink);
+  background: var(--garden-paper, #f7f6ed);
+  color: var(--garden-ink, #243d32);
 }
 .options input {
-  accent-color: var(--garden-accent);
+  accent-color: var(--garden-accent, #49634b);
 }
 .form button {
-  background: var(--garden-ink);
-  color: var(--garden-paper);
+  background: var(--garden-ink, #243d32);
+  color: var(--garden-paper, #f7f6ed);
   cursor: pointer;
 }
 .form button:disabled {
   opacity: 0.65;
   cursor: default;
 }
-.form :focus-visible {
-  outline: 2px solid var(--garden-focus);
+.form :is(input, select, button):focus-visible {
+  outline: 2px solid var(--garden-focus, #965b27);
   outline-offset: 2px;
 }
 .error {
@@ -68,6 +68,6 @@
   font-size: 0.9rem;
 }
 .notice {
-  padding: var(--garden-space-sm);
-  background: var(--garden-wash);
+  padding: var(--garden-space-sm, 1rem);
+  background: var(--garden-wash, #e7eadc);
 }

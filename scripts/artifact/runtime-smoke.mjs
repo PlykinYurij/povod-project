@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp } from "node:fs/promises";
+import { get } from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -24,21 +25,50 @@ async function freePort() {
   return address.port;
 }
 
+function localResponse(url) {
+  return new Promise((resolve, reject) => {
+    get(
+      url,
+      { agent: false, signal: AbortSignal.timeout(1000) },
+      (response) => {
+        const chunks = [];
+        let bytes = 0;
+        response.on("data", (chunk) => {
+          bytes += chunk.length;
+          if (bytes > 8 * 1024 * 1024) {
+            response.destroy(new Error("Runtime smoke response exceeds 8 MiB"));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        response.once("error", reject);
+        response.once("end", () =>
+          resolve({
+            status: response.statusCode,
+            contentType: response.headers["content-type"],
+            text: Buffer.concat(chunks).toString("utf8"),
+          }),
+        );
+      },
+    ).once("error", reject);
+  });
+}
+
 async function responseAt(url, child) {
   for (let attempt = 0; attempt < 100; attempt++) {
     if (child.spawnError) throw child.spawnError;
     if (child.exitCode !== null)
       throw new Error(`Runtime exited before HTTP smoke: ${child.exitCode}`);
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(1000) });
-      if (response.ok) return response;
+      const response = await localResponse(url);
+      if (response.status === 200) return response;
     } catch {}
     await delay(200);
   }
   throw new Error("Runtime HTTP smoke timed out");
 }
 
-export async function smokeRuntime(directory) {
+export async function smokeRuntime(directory, { env = process.env } = {}) {
   // Outside the repository: missing runtime dependencies cannot resolve from its node_modules.
   const extracted = await mkdtemp(path.join(os.tmpdir(), "povod-kit-smoke-"));
   for (const component of ["web", "api"]) {
@@ -61,7 +91,7 @@ export async function smokeRuntime(directory) {
       ],
       {
         cwd: path.join(extracted, "api"),
-        env: { ...process.env, NODE_PATH: "" },
+        env: { ...env, NODE_PATH: "" },
         windowsHide: true,
       },
     );
@@ -74,7 +104,7 @@ export async function smokeRuntime(directory) {
       ],
       {
         cwd: path.join(extracted, "api"),
-        env: { ...process.env, NODE_PATH: "" },
+        env: { ...env, NODE_PATH: "" },
         windowsHide: true,
       },
     );
@@ -89,7 +119,7 @@ export async function smokeRuntime(directory) {
         windowsHide: true,
         stdio: ["ignore", "pipe", "pipe"],
         env: {
-          ...process.env,
+          ...env,
           NODE_ENV: "production",
           NODE_PATH: "",
           PORT: String(ports[component]),
@@ -109,19 +139,22 @@ export async function smokeRuntime(directory) {
       children[1],
     );
     if (
-      !health.headers.get("content-type")?.includes("application/json") ||
-      (await health.text()) !== '{"status":"ok"}'
+      !health.contentType?.includes("application/json") ||
+      health.text !== '{"status":"ok"}'
     ) {
       throw new Error("Unexpected health response from artifact");
     }
     const web = await responseAt(webUrl, children[0]);
-    const html = await web.text();
+    const html = web.text;
     if (!html.includes("Повод"))
       throw new Error("Web artifact did not render the page");
     const css = html.match(/href="([^\"]+\.css[^\"]*)"/);
     if (!css) throw new Error("Web artifact stylesheet missing");
     const stylesheet = new URL(css[1], webUrl);
-    if (stylesheet.origin !== webUrl || !(await fetch(stylesheet)).ok)
+    if (
+      stylesheet.origin !== webUrl ||
+      (await localResponse(stylesheet)).status !== 200
+    )
       throw new Error("Web artifact static asset missing");
     return { web: 200, health: 200, staticAsset: 200 };
   } finally {

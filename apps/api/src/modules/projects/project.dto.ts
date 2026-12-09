@@ -1,9 +1,16 @@
-import { ApiProperty, PickType } from "@nestjs/swagger";
-import { IsInt, IsString, IsUUID, Max, Min } from "class-validator";
 import {
-  GardenContentDto,
-  GardenDraftDto,
-} from "../templates/garden/garden-content.dto";
+  ApiExtraModels,
+  ApiProperty,
+  ApiPropertyOptional,
+  PickType,
+} from "@nestjs/swagger";
+import { IsInt, IsObject, IsString, IsUUID, Max, Min } from "class-validator";
+import { GardenDraftDto } from "../templates/garden/garden-content.dto";
+import {
+  templateContentModels,
+  templateContentSchema,
+  type TemplateContent,
+} from "../templates/template-content";
 
 export class CreateProjectDto extends PickType(GardenDraftDto, [
   "title",
@@ -13,10 +20,14 @@ export class CreateProjectDto extends PickType(GardenDraftDto, [
   templateVersionId!: string;
 }
 
+@ApiExtraModels(...templateContentModels)
 export class SaveProjectDraftDto extends PickType(GardenDraftDto, [
   "title",
-  "content",
 ] as const) {
+  @ApiProperty(templateContentSchema)
+  @IsObject()
+  content!: unknown;
+
   @ApiProperty({ type: Number, minimum: 1, maximum: 2147483646, example: 1 })
   @IsInt()
   @Min(1)
@@ -30,6 +41,13 @@ export class ProjectIdDto {
   id!: string;
 }
 
+export class ProjectPublicationControlDto {
+  @ApiProperty({ type: Number, minimum: 1 })
+  projectRevision!: number;
+  @ApiProperty({ type: Number, minimum: 1 })
+  publicationVersion!: number;
+}
+
 export class ProjectSummaryDto {
   @ApiProperty({ format: "uuid" }) id!: string;
   @ApiProperty({ example: "wedding-garden-v1" }) templateVersionId!: string;
@@ -37,6 +55,12 @@ export class ProjectSummaryDto {
   @ApiProperty({ type: Number, minimum: 1 }) revision!: number;
   @ApiProperty({ type: String, format: "date-time", nullable: true })
   firstPublishedAt!: string | null;
+  @ApiPropertyOptional({ type: String, format: "uri" })
+  publicationUrl?: string;
+  @ApiPropertyOptional({ type: ProjectPublicationControlDto })
+  publicationControl?: ProjectPublicationControlDto;
+  @ApiPropertyOptional({ type: ProjectPublicationControlDto })
+  publicationResumeControl?: ProjectPublicationControlDto;
   @ApiProperty({ format: "date-time" }) createdAt!: string;
   @ApiProperty({ format: "date-time" }) updatedAt!: string;
   @ApiProperty({
@@ -45,8 +69,9 @@ export class ProjectSummaryDto {
   canEditDraft!: boolean;
 }
 
+@ApiExtraModels(...templateContentModels)
 export class ProjectDto extends ProjectSummaryDto {
-  @ApiProperty({ type: GardenContentDto }) content!: GardenContentDto;
+  @ApiProperty(templateContentSchema) content!: TemplateContent;
 }
 
 export class ProjectListDto {
