@@ -15,6 +15,14 @@ import {
   validateRomanticContent,
   validateRomanticDraft,
 } from "./romantic/romantic-template";
+import {
+  WATERCOLOR_ROSES_VERSION_ID,
+  WatercolorRosesContentDto,
+  createWatercolorRosesDraft,
+  validateWatercolorRosesComplete,
+  validateWatercolorRosesContent,
+  validateWatercolorRosesDraft,
+} from "./watercolor-roses/watercolor-roses-template";
 import { OLIVE_LETTER_TEMPLATE_VERSION_ID, OliveLetterContentDto } from "./olive-letter/olive-letter-content.dto";
 import { createOliveLetterDraft, validateOliveLetterComplete, validateOliveLetterContent, validateOliveLetterDraft } from "./olive-letter/olive-letter-template";
 import {
@@ -65,10 +73,11 @@ export const TEMPLATE_VERSION_IDS = [
   OLIVE_LETTER_TEMPLATE_VERSION_ID,
   GREEN_GARDEN_VERSION_ID,
   ROMANTIC_VERSION_ID,
+  WATERCOLOR_ROSES_VERSION_ID,
 ] as const;
 export type TemplateVersionId = (typeof TEMPLATE_VERSION_IDS)[number];
 export type TemplateContent =
-  GardenContentDto | TogetherContentDto | ConfettiContentDto | AnniversaryContentDto | OliveLetterContentDto | GreenGardenContentDto | RomanticContentDto;
+  GardenContentDto | TogetherContentDto | ConfettiContentDto | AnniversaryContentDto | OliveLetterContentDto | GreenGardenContentDto | RomanticContentDto | WatercolorRosesContentDto;
 
 export const templateContentModels = [
   GardenContentDto,
@@ -78,6 +87,7 @@ export const templateContentModels = [
   OliveLetterContentDto,
   GreenGardenContentDto,
   RomanticContentDto,
+  WatercolorRosesContentDto,
 ];
 export const templateContentSchema = {
   oneOf: templateContentModels.map((model) => ({ $ref: getSchemaPath(model) })),
@@ -88,6 +98,7 @@ export function createTemplateDraft(
   version: string,
   title: string,
 ) {
+  if (version === WATERCOLOR_ROSES_VERSION_ID) return createWatercolorRosesDraft(title);
   if (version === ROMANTIC_VERSION_ID) return createRomanticDraft(title);
   if (version === GREEN_GARDEN_VERSION_ID)
     return createGreenGardenDraft(title);
@@ -104,6 +115,12 @@ export function createTemplateDraft(
 
 export function templateValidators(version: string) {
   switch (version) {
+    case WATERCOLOR_ROSES_VERSION_ID:
+      return {
+        draft: validateWatercolorRosesDraft,
+        complete: validateWatercolorRosesComplete,
+        content: validateWatercolorRosesContent,
+      };
     case ROMANTIC_VERSION_ID:
       return {
         draft: validateRomanticDraft,

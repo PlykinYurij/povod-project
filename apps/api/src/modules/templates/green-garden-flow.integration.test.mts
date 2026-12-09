@@ -22,7 +22,7 @@ const {
   requestRateKey,
 }: typeof import("../requests/request-digests.js") = require("../../../dist/modules/requests/request-digests.js");
 
-test.each(["green-garden-v1", "romantic-v1"] as const)("%s saves and reopens its fields, publishes and accepts a guest reply", async (version) => {
+test.each(["green-garden-v1", "romantic-v1", "watercolor-roses-v1"] as const)("%s saves and reopens its fields, publishes and accepts a guest reply", async (version) => {
   const url = process.env.POVOD_TEST_DATABASE_URL!;
   await verifyDatabaseTarget(url, "test", process.env.POVOD_TEST_DATABASE);
   vi.stubEnv("WEB_ORIGIN", TEST_ORIGIN);
@@ -38,6 +38,7 @@ test.each(["green-garden-v1", "romantic-v1"] as const)("%s saves and reopens its
   let assistedProjectId: string | undefined;
   let requestId: string | undefined;
   let publicationRequestId: string | undefined;
+  const templateId = version === "watercolor-roses-v1" ? "watercolor-roses" : "romantic";
   let originalPrice: { priceMinor: number | null; priceVersion: number } | undefined;
   try {
     await app.listen(0, "127.0.0.1");
@@ -57,7 +58,7 @@ test.each(["green-garden-v1", "romantic-v1"] as const)("%s saves and reopens its
       return csrfHeaders(origin, `povod-session=${token}`);
     }
     const admin = await session("ADMIN");
-    const owner = version === "romantic-v1" ? await session("USER") : admin;
+    const owner = version === "green-garden-v1" ? admin : await session("USER");
     const stranger = await session("USER");
     function write(
       path: string,
@@ -99,10 +100,11 @@ test.each(["green-garden-v1", "romantic-v1"] as const)("%s saves and reopens its
       greeting: "Dear friends",
       message: "Come celebrate with us.",
       schedule: [{ time: "15:30", description: "Ceremony in the garden" }],
-      gifts: "Your presence is enough.",
       ...(version === "green-garden-v1"
-        ? { dressText: "Garden colours", palette: ["#006633", "#f0e2d0"], photo: { mediaId: null, alt: "" } }
-        : { ceremony: "At 15:30", venue: "The Garden", dressCode: "Pastel", transfer: "Bus at 14:30", signoff: "See you soon" }),
+        ? { gifts: "Your presence is enough.", dressText: "Garden colours", palette: ["#006633", "#f0e2d0"], photo: { mediaId: null, alt: "" } }
+        : version === "watercolor-roses-v1"
+          ? { dressCode: "Pastel", palette: ["#ffe0e0"], venueName: "Rose Garden", venueAddress: "1 Garden Lane", venueNote: "Use the south gate" }
+          : { gifts: "Your presence is enough.", ceremony: "At 15:30", venue: "The Garden", dressCode: "Pastel", transfer: "Bus at 14:30", signoff: "See you soon" }),
     };
     const input = {
       title: draft.title,
@@ -119,8 +121,8 @@ test.each(["green-garden-v1", "romantic-v1"] as const)("%s saves and reopens its
       await fetch(origin + path, { headers: owner })
     ).json()) as ProjectDto;
     expect(reopened.content).toEqual(content);
-    if (version === "romantic-v1") {
-      const where = { id: "romantic" };
+    if (version !== "green-garden-v1") {
+      const where = { id: templateId };
       originalPrice = await db.template.findUniqueOrThrow({
         where,
         select: { priceMinor: true, priceVersion: true },
@@ -149,7 +151,7 @@ test.each(["green-garden-v1", "romantic-v1"] as const)("%s saves and reopens its
           expectedRequestVersion: request.requestVersion,
           expectedProjectRevision: reopened.revision,
           expectedPriceVersion: priceVersion,
-          slug: `romantic-${randomUUID()}`,
+          slug: `${templateId}-${randomUUID()}`,
         },
         admin,
       );
@@ -175,7 +177,7 @@ test.each(["green-garden-v1", "romantic-v1"] as const)("%s saves and reopens its
       templateVersionId: version,
       rsvp: { schema: "garden-v1" },
     });
-    if (version === "romantic-v1") expect(snapshot.cover).toBeNull();
+    if (version !== "green-garden-v1") expect(snapshot.cover).toBeNull();
     const reply = await write(
       guestPath + "/rsvp",
       "POST",
@@ -239,7 +241,7 @@ test.each(["green-garden-v1", "romantic-v1"] as const)("%s saves and reopens its
     await app.close();
     try {
       if (originalPrice) {
-        await db.template.update({ where: { id: "romantic" }, data: originalPrice });
+        await db.template.update({ where: { id: templateId }, data: originalPrice });
         await db.serviceRequestRateLimit.deleteMany({
           where: { key: { in: [
             requestRateKey(rateSecret, "ip", "127.0.0.1"),

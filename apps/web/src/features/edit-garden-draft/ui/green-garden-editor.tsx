@@ -43,7 +43,8 @@ function read(project: ProjectDto): Values {
   if (
     project.templateVersionId !== "green-garden-v1" ||
     !("schedule" in project.content) ||
-    "ceremony" in project.content
+    "ceremony" in project.content ||
+    "venueAddress" in project.content
   ) {
     throw new Error("Unexpected invitation schema for the Green Garden editor");
   }

@@ -14,6 +14,7 @@ import {
   GardenEditor,
   GreenGardenEditor,
   RomanticEditor,
+  WatercolorRosesEditor,
   OliveLetterEditor,
   TogetherEditor,
 } from "@features/edit-garden-draft";
@@ -59,6 +60,11 @@ function EditorContent({ projectId }: { projectId: string }) {
   }
   if (!project.data.canEditDraft) return <Alert>{t("locked")}</Alert>;
   if (
+    project.data.templateVersionId === "watercolor-roses-v1" &&
+    "venueAddress" in project.data.content
+  )
+    return <WatercolorRosesEditor project={project.data} />;
+  if (
     project.data.templateVersionId === "romantic-v1" &&
     "ceremony" in project.data.content
   )
@@ -66,7 +72,8 @@ function EditorContent({ projectId }: { projectId: string }) {
   if (
     project.data.templateVersionId === "green-garden-v1" &&
     "schedule" in project.data.content &&
-    !("ceremony" in project.data.content)
+    !("ceremony" in project.data.content) &&
+    !("venueAddress" in project.data.content)
   )
     return (
       <GreenGardenEditor

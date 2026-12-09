@@ -9,6 +9,7 @@ export type ShowcaseLabels = {
   order: string;
   empty: string;
   romantic: string;
+  watercolorRoses: string;
 };
 
 export function TemplateShowcase({
@@ -44,6 +45,7 @@ export function TemplateShowcase({
           </h3>
           <TemplateDescription
             templateId={template.templateId}
+            watercolorRoses={labels.watercolorRoses}
             romantic={labels.romantic}
             className={styles.cardDescription}
           />

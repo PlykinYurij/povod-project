@@ -193,7 +193,8 @@ export function isGuestPublication(value: unknown): boolean {
       value.templateVersionId !== "birthday-anniversary-v1" &&
       value.templateVersionId !== "olive-letter-v1" &&
       value.templateVersionId !== "green-garden-v1" &&
-      value.templateVersionId !== "romantic-v1") ||
+      value.templateVersionId !== "romantic-v1" &&
+      value.templateVersionId !== "watercolor-roses-v1") ||
     typeof value.snapshotId !== "string" ||
     !isProjectId(value.snapshotId) ||
     !record(value.content)
@@ -211,6 +212,33 @@ export function isGuestPublication(value: unknown): boolean {
     return false;
   const content = value.content;
   const greenGarden = value.templateVersionId === "green-garden-v1";
+  if (value.templateVersionId === "watercolor-roses-v1")
+    return (
+      value.cover === null &&
+      !("photo" in content) &&
+      !("heroMediaId" in content) &&
+      (content.locale === "ru" || content.locale === "en") &&
+      hasText(content, [
+        "firstName",
+        "secondName",
+        "date",
+        "greeting",
+        "message",
+        "dressCode",
+        "venueName",
+        "venueAddress",
+        "venueNote",
+      ]) &&
+      Array.isArray(content.palette) &&
+      content.palette.length <= 5 &&
+      content.palette.every(
+        (color) => typeof color === "string" && /^#[\da-f]{6}$/i.test(color),
+      ) &&
+      Array.isArray(content.schedule) &&
+      content.schedule.length <= 5 &&
+      content.schedule.every((item) => hasText(item, ["time", "description"]))
+    );
+  if ("venueAddress" in content) return false;
   if (value.templateVersionId === "romantic-v1")
     return (
       value.cover === null &&

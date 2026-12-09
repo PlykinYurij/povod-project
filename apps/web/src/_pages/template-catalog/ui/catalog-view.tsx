@@ -118,6 +118,7 @@ function CatalogContent({
             <h2>{template.title}</h2>
             <TemplateDescription
               templateId={template.templateId}
+              watercolorRoses={labels.watercolorRosesDescription}
               romantic={labels.romanticDescription}
               fallback={labels.description}
             />

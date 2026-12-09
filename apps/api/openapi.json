@@ -4399,7 +4399,7 @@
   "info": {
     "title": "Повод API",
     "description": "",
-    "version": "0.34.0",
+    "version": "0.35.0",
     "contact": {}
   },
   "tags": [],
@@ -6117,6 +6117,99 @@
           "signoff"
         ]
       },
+      "WatercolorRosesScheduleDto": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "time",
+          "description"
+        ]
+      },
+      "WatercolorRosesContentDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ru",
+              "en"
+            ]
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "secondName": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "greeting": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "schedule": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WatercolorRosesScheduleDto"
+            }
+          },
+          "dressCode": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "palette": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "venueName": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "venueAddress": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "venueNote": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "locale",
+          "firstName",
+          "secondName",
+          "date",
+          "greeting",
+          "message",
+          "schedule",
+          "dressCode",
+          "palette",
+          "venueName",
+          "venueAddress",
+          "venueNote"
+        ]
+      },
       "ProjectDto": {
         "type": "object",
         "properties": {
@@ -6185,6 +6278,9 @@
               },
               {
                 "$ref": "#/components/schemas/RomanticContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/WatercolorRosesContentDto"
               }
             ]
           }
@@ -6230,6 +6326,9 @@
               },
               {
                 "$ref": "#/components/schemas/RomanticContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/WatercolorRosesContentDto"
               }
             ]
           },
@@ -7128,7 +7227,8 @@
               "birthday-anniversary-v1",
               "olive-letter-v1",
               "green-garden-v1",
-              "romantic-v1"
+              "romantic-v1",
+              "watercolor-roses-v1"
             ]
           },
           "snapshotId": {
@@ -7157,6 +7257,9 @@
               },
               {
                 "$ref": "#/components/schemas/RomanticContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/WatercolorRosesContentDto"
               }
             ]
           },

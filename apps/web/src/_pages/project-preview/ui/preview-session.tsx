@@ -1,5 +1,7 @@
 "use client";
 
+import { watercolorRosesMissingFields } from "@entities/invitation/watercolor-roses-required";
+
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import {
@@ -56,11 +58,14 @@ function SavedPreview({ projectId }: { projectId: string }) {
         "celebrantName" in saved.content) ||
       (saved.templateVersionId === "birthday-anniversary-v1" &&
         "celebrant" in saved.content) ||
+      (saved.templateVersionId === "watercolor-roses-v1" &&
+        "venueAddress" in saved.content) ||
       (saved.templateVersionId === "romantic-v1" &&
         "ceremony" in saved.content) ||
       (saved.templateVersionId === "green-garden-v1" &&
         "schedule" in saved.content &&
-        !("ceremony" in saved.content)) ||
+        !("ceremony" in saved.content) &&
+        !("venueAddress" in saved.content)) ||
       (saved.templateVersionId === "olive-letter-v1" &&
         "letter_1" in saved.content)
     )
@@ -69,13 +74,19 @@ function SavedPreview({ projectId }: { projectId: string }) {
   const canRequestFirstPublication =
     saved.canEditDraft && saved.firstPublishedAt === null;
   const missing =
-    "schedule" in saved.content
-      ? greenGardenMissingFields(
+    "venueAddress" in saved.content
+      ? watercolorRosesMissingFields(
           saved.title,
           saved.content,
           saved.content.locale,
         )
-      : [];
+      : "schedule" in saved.content
+        ? greenGardenMissingFields(
+            saved.title,
+            saved.content,
+            saved.content.locale,
+          )
+        : [];
 
   return (
     <Stack gap="lg">

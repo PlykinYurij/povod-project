@@ -7,6 +7,8 @@ import { GREEN_GARDEN_VERSION_ID } from "./green-garden/green-garden-template";
 
 import { ROMANTIC_VERSION_ID } from "./romantic/romantic-template";
 
+import { WATERCOLOR_ROSES_VERSION_ID } from "./watercolor-roses/watercolor-roses-template";
+
 const palettes = {
   ru: [
     { id: "sage", title: "Шалфей" },
@@ -48,7 +50,10 @@ export function registeredTemplate(
         version.rendererKey === "green-garden-v1") ||
       (version.id === ROMANTIC_VERSION_ID &&
         version.templateId === "romantic" &&
-        version.rendererKey === "romantic-v1"))
+        version.rendererKey === "romantic-v1") ||
+      (version.id === WATERCOLOR_ROSES_VERSION_ID &&
+        version.templateId === "watercolor-roses" &&
+        version.rendererKey === "watercolor-roses-v1"))
   );
 }
 
@@ -59,6 +64,22 @@ export function templateMetadata(
   TemplateSummaryDto,
   "eventType" | "themes" | "blocks" | "demoPath" | "previewImagePath"
 > {
+  if (version === WATERCOLOR_ROSES_VERSION_ID) {
+    return {
+      eventType: "wedding",
+      themes: [],
+      blocks: [
+        { id: "cover", required: true },
+        { id: "greeting", required: false },
+        { id: "schedule", required: false },
+        { id: "dress-code", required: false },
+        { id: "venue", required: true },
+        { id: "rsvp", required: true },
+      ],
+      demoPath: "/templates/watercolor-roses",
+      previewImagePath: "/templates/watercolor-roses/cover.webp",
+    };
+  }
   if (version === ROMANTIC_VERSION_ID) {
     return {
       eventType: "wedding",

@@ -124,11 +124,14 @@ export function RequestDetail({ requestId }: { requestId: string }) {
             {record.kind === "ASSISTANCE" &&
               !record.hasAccount &&
               project &&
-              ((project.templateVersionId === "romantic-v1" &&
-                "ceremony" in project.content) ||
+              ((project.templateVersionId === "watercolor-roses-v1" &&
+                "venueAddress" in project.content) ||
+                (project.templateVersionId === "romantic-v1" &&
+                  "ceremony" in project.content) ||
                 (project.templateVersionId === "green-garden-v1" &&
                   "schedule" in project.content &&
-                  !("ceremony" in project.content)) ||
+                  !("ceremony" in project.content) &&
+                  !("venueAddress" in project.content)) ||
                 (project.templateVersionId === "olive-letter-v1" &&
                   "letter_1" in project.content) ||
                 (project.templateVersionId === "wedding-garden-v1" &&
@@ -148,11 +151,14 @@ export function RequestDetail({ requestId }: { requestId: string }) {
                 />
               )}
             {project &&
-            ((project.templateVersionId === "romantic-v1" &&
-              "ceremony" in project.content) ||
+            ((project.templateVersionId === "watercolor-roses-v1" &&
+              "venueAddress" in project.content) ||
+              (project.templateVersionId === "romantic-v1" &&
+                "ceremony" in project.content) ||
               (project.templateVersionId === "green-garden-v1" &&
                 "schedule" in project.content &&
-                !("ceremony" in project.content)) ||
+                !("ceremony" in project.content) &&
+                !("venueAddress" in project.content)) ||
               (project.templateVersionId === "olive-letter-v1" &&
                 "letter_1" in project.content) ||
               (project.templateVersionId === "wedding-garden-v1" &&

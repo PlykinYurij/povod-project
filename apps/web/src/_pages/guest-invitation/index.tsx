@@ -1,3 +1,4 @@
+import { WatercolorRosesInvitation } from "@entities/invitation/ui/watercolor-roses/invitation";
 import { RomanticInvitation } from "@entities/invitation/ui/romantic/invitation";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -93,6 +94,19 @@ export async function GuestInvitationPage({ slug }: { slug: string }) {
       </main>
     );
   if (!rsvp) notFound();
+  if ("venueAddress" in content) {
+    if (invitation.templateVersionId !== "watercolor-roses-v1") notFound();
+    return (
+      <main>
+        <WatercolorRosesInvitation
+          content={content}
+          reply={
+            <GuestRsvp slug={slug} schema={rsvp} locale={content.locale} />
+          }
+        />
+      </main>
+    );
+  }
   if ("ceremony" in content) {
     if (invitation.templateVersionId !== "romantic-v1") notFound();
     return (
