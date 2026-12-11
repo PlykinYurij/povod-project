@@ -9,6 +9,7 @@ import {
   templateValidators,
   withPublicPhoto,
 } from "../templates/template-content";
+import { publicWarmPortraitContent } from "../templates/warm-portrait/warm-portrait-template";
 import { describeRsvpForm, supportsGuestRsvp } from "../rsvp/rsvp-form";
 import {
   activePublicationBySlug,
@@ -29,12 +30,13 @@ export class GuestPublicationService {
       snapshot.projectId,
       templatePhoto(snapshot.content).id,
     );
+    const content = withPublicPhoto(snapshot.content, cover ? snapshot.id : null);
     return {
       templateVersionId: snapshot.templateVersionId,
       snapshotId: snapshot.id,
-      content: withPublicPhoto(snapshot.content, cover ? snapshot.id : null),
+      content: "blocks" in content ? publicWarmPortraitContent(content) : content,
       cover: cover ? { width: cover.width, height: cover.height } : null,
-      rsvp: supportsGuestRsvp(snapshot.templateVersionId)
+      rsvp: supportsGuestRsvp(snapshot.templateVersionId, snapshot.content)
         ? describeRsvpForm(snapshot.id, snapshot.formSchema)
         : null,
     };

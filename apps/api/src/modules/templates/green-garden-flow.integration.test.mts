@@ -4,6 +4,7 @@ import { expect, test, vi } from "vitest";
 import { verifyDatabaseTarget } from "../../../../../scripts/database-safety.mjs";
 import { csrfHeaders, TEST_ORIGIN } from "../../../tests/auth-client.mjs";
 import type { ProjectDto } from "../projects/project.dto.js";
+import type { ResumeReceiptDto } from "../publication/resume-project.dto.js";
 import type { GuestPublicationDto } from "../publication/guest-publication.dto.js";
 import type { TemplateCatalogDto } from "./template-catalog.dto.js";
 
@@ -19,10 +20,14 @@ const {
 }: typeof import("../identity/session.service.js") = require("../../../dist/modules/identity/session.service.js");
 
 const {
+  PhotoStorage, photoRenditionKey,
+}: typeof import("../media/photo-storage.js") = require("../../../dist/modules/media/photo-storage.js");
+
+const {
   requestRateKey,
 }: typeof import("../requests/request-digests.js") = require("../../../dist/modules/requests/request-digests.js");
 
-test.each(["green-garden-v1", "romantic-v1", "watercolor-roses-v1"] as const)("%s saves and reopens its fields, publishes and accepts a guest reply", async (version) => {
+test.each(["green-garden-v1", "romantic-v1", "watercolor-roses-v1", "warm-portrait-v1"] as const)("%s saves and reopens its fields, publishes and accepts a guest reply", async (version) => {
   const url = process.env.POVOD_TEST_DATABASE_URL!;
   await verifyDatabaseTarget(url, "test", process.env.POVOD_TEST_DATABASE);
   vi.stubEnv("WEB_ORIGIN", TEST_ORIGIN);
@@ -38,7 +43,7 @@ test.each(["green-garden-v1", "romantic-v1", "watercolor-roses-v1"] as const)("%
   let assistedProjectId: string | undefined;
   let requestId: string | undefined;
   let publicationRequestId: string | undefined;
-  const templateId = version === "watercolor-roses-v1" ? "watercolor-roses" : "romantic";
+  const templateId = version.slice(0, -3);
   let originalPrice: { priceMinor: number | null; priceVersion: number } | undefined;
   try {
     await app.listen(0, "127.0.0.1");
@@ -91,6 +96,22 @@ test.each(["green-garden-v1", "romantic-v1", "watercolor-roses-v1"] as const)("%
     const draft = (await created.json()) as ProjectDto;
     projectId = draft.id;
     const path = `/api/v1/projects/${projectId}`;
+    const portrait = "blocks" in draft.content ? draft.content : null;
+    const coverPhoto = portrait && await db.projectPhoto.create({
+      data: {
+        projectId,
+        status: "READY",
+        mime: "image/png",
+        width: 10,
+        height: 20,
+        byteSize: 10,
+        uploadKeyHash: randomUUID(),
+        sha256: "a".repeat(64),
+        renditionToken: randomUUID(),
+        renderWidth: 10,
+        renderHeight: 20,
+      },
+    });
     const content = {
       ...draft.content,
       locale: "en",
@@ -104,7 +125,10 @@ test.each(["green-garden-v1", "romantic-v1", "watercolor-roses-v1"] as const)("%
         ? { gifts: "Your presence is enough.", dressText: "Garden colours", palette: ["#006633", "#f0e2d0"], photo: { mediaId: null, alt: "" } }
         : version === "watercolor-roses-v1"
           ? { dressCode: "Pastel", palette: ["#ffe0e0"], venueName: "Rose Garden", venueAddress: "1 Garden Lane", venueNote: "Use the south gate" }
-          : { gifts: "Your presence is enough.", ceremony: "At 15:30", venue: "The Garden", dressCode: "Pastel", transfer: "Bus at 14:30", signoff: "See you soon" }),
+          : coverPhoto
+            ? { dressCode: "Pastel", photo: { mediaId: coverPhoto.id, alt: "Portrait" },
+                contacts: [{ name: "Organizer", phone: "+1 (555) 000-1234" }] }
+            : { gifts: "Your presence is enough.", ceremony: "At 15:30", venue: "The Garden", dressCode: "Pastel", transfer: "Bus at 14:30", signoff: "See you soon" }),
     };
     const input = {
       title: draft.title,
@@ -173,11 +197,27 @@ test.each(["green-garden-v1", "romantic-v1", "watercolor-roses-v1"] as const)("%
     expect(guest.headers.get("set-cookie")).toBeNull();
     const snapshot = (await guest.json()) as GuestPublicationDto;
     expect(snapshot).toMatchObject({
-      content,
+      content: coverPhoto ? { ...content, photo: { mediaId: snapshot.snapshotId, alt: "Portrait" } } : content,
       templateVersionId: version,
       rsvp: { schema: "garden-v1" },
     });
-    if (version !== "green-garden-v1") expect(snapshot.cover).toBeNull();
+    expect(snapshot.cover).toEqual(coverPhoto ? { width: 10, height: 20 } : null);
+    if (coverPhoto) {
+      expect((await fetch(origin + guestPath + "/cover/" + coverPhoto.id)).status).toBe(404);
+      const photoStorage = app.get(PhotoStorage);
+      const bytes = Buffer.from("synthetic photo");
+      const readObject = vi.spyOn(photoStorage, "readObject").mockResolvedValue(bytes);
+      try {
+        const response = await fetch(origin + guestPath + "/cover/" + snapshot.snapshotId);
+        expect(response.status).toBe(200);
+        expect(Buffer.from(await response.arrayBuffer())).toEqual(bytes);
+        expect(readObject).toHaveBeenCalledWith(
+          photoRenditionKey(projectId, coverPhoto.id, coverPhoto.renditionToken!, "display"),
+        );
+      } finally {
+        readObject.mockRestore();
+      }
+    }
     const reply = await write(
       guestPath + "/rsvp",
       "POST",
@@ -194,6 +234,67 @@ test.each(["green-garden-v1", "romantic-v1", "watercolor-roses-v1"] as const)("%
       await db.rsvpResponse.count({ where: { publicationId: publication.id } }),
     ).toBe(1);
 
+    if (portrait) {
+      const current = async () => (await (await fetch(origin + path, { headers: owner })).json()) as ProjectDto;
+      const guestFormPath = guestPath + "/rsvp";
+      let revision = reopened.revision;
+      let publicationVersion = publication.version;
+      for (const enabled of [false, true]) {
+        const removed = await write(
+          `/api/v1/admin/projects/${projectId}/unpublish`, "POST",
+          { expectedProjectRevision: revision, expectedPublicationVersion: publicationVersion, mode: "PAUSE_PERIOD", reason: "Synthetic toggle" },
+          admin,
+        );
+        expect(removed.status).toBe(200);
+        const saved = await write(path + "/draft", "PATCH", {
+          title: reopened.title,
+          expectedRevision: revision,
+          content: {
+            ...content,
+            dressMenNote: "private men note",
+            dressNote: "private general note",
+            gifts: "private gifts",
+            giftsNote: "private gift note",
+            venueName: "private venue",
+            venueAddress: "private address",
+            venueNote: "private venue note",
+            rsvpNote: "optional RSVP note",
+            blocks: { welcome: false, calendar: false, dress: false, gifts: false, schedule: false, venue: false, rsvp: enabled, contacts: false },
+            schedule: [{ time: "", description: "" }],
+          },
+        });
+        expect(saved.status).toBe(200);
+        const persisted = await current();
+        expect(persisted.content).toMatchObject({
+          contacts: [{ name: "Organizer", phone: "+1 (555) 000-1234" }],
+          schedule: [{ time: "", description: "" }],
+        });
+        revision = persisted.revision;
+        const resumed = await write(
+          `/api/v1/admin/projects/${projectId}/resume`, "POST",
+          { expectedProjectRevision: revision, expectedPublicationVersion: publicationVersion + 1 },
+          admin,
+        );
+        expect(resumed.status).toBe(200);
+        publicationVersion = ((await resumed.json()) as ResumeReceiptDto).publicationVersion;
+        const updated = (await (await fetch(origin + guestPath)).json()) as GuestPublicationDto;
+        expect(updated.content).toMatchObject({
+          blocks: { rsvp: enabled },
+          greeting: "", message: "", dressCode: "", dressMenNote: "", dressNote: "",
+          paletteWomen: [], paletteMen: [], gifts: "", giftsNote: "", schedule: [],
+          venueName: "", venueAddress: "", venueNote: "", contacts: [],
+          rsvpNote: enabled ? "optional RSVP note" : "",
+        });
+        const stored = await db.publicationSnapshot.findUniqueOrThrow({ where: { id: updated.snapshotId } });
+        expect(stored.content).toEqual(persisted.content);
+        expect((await fetch(origin + guestFormPath)).status).toBe(enabled ? 200 : 404);
+        expect(updated.rsvp?.formVersionId ?? null).toBe(enabled ? updated.snapshotId : null);
+        const guestReply = await write(guestFormPath, "POST", {
+          formVersionId: updated.snapshotId, name: "Synthetic Guest", attendance: "yes", companions: 1,
+        }, {});
+        expect(guestReply.status).toBe(enabled ? 201 : 404);
+      }
+    }
     const request = await db.serviceRequest.create({
       data: {
         kind: "ASSISTANCE",
@@ -224,11 +325,11 @@ test.each(["green-garden-v1", "romantic-v1", "watercolor-roses-v1"] as const)("%
     const assistedSaved = await write(assistedPath + "/draft", "PATCH", {
       title: assisted.title,
       expectedRevision: assisted.revision,
-      content,
+      content: coverPhoto ? { ...content, photo: { mediaId: null, alt: "Portrait" } } : content,
     }, admin);
     expect(assistedSaved.status).toBe(200);
     expect(((await assistedSaved.json()) as ProjectDto).content).toEqual(
-      content,
+      coverPhoto ? { ...content, photo: { mediaId: null, alt: "Portrait" } } : content,
     );
     expect(
       (
@@ -262,11 +363,14 @@ test.each(["green-garden-v1", "romantic-v1", "watercolor-roses-v1"] as const)("%
         if (publication) {
           const publicationId = publication.id;
           await db.rsvpResponse.deleteMany({ where: { publicationId } });
+          await db.publicationUnpublishReceipt.deleteMany({ where: { publicationId } });
+          await db.publicationResumeReceipt.deleteMany({ where: { publicationId } });
           await db.publicationReceipt.deleteMany({ where: { publicationId } });
           await db.publicationSnapshot.deleteMany({ where: { publicationId } });
           await db.publication.delete({ where: { id: publicationId } });
         }
         if (publicationRequestId) await db.serviceRequest.delete({ where: { id: publicationRequestId } });
+        await db.projectPhoto.deleteMany({ where: { projectId } });
         await db.project.delete({ where: { id: projectId } });
       }
       await db.user.deleteMany({ where: { id: { in: users } } });

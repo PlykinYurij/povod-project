@@ -124,8 +124,11 @@ export function RequestDetail({ requestId }: { requestId: string }) {
             {record.kind === "ASSISTANCE" &&
               !record.hasAccount &&
               project &&
-              ((project.templateVersionId === "watercolor-roses-v1" &&
-                "venueAddress" in project.content) ||
+              ((project.templateVersionId === "warm-portrait-v1" &&
+                "paletteWomen" in project.content) ||
+                (project.templateVersionId === "watercolor-roses-v1" &&
+                  "venueAddress" in project.content &&
+                  !("paletteWomen" in project.content)) ||
                 (project.templateVersionId === "romantic-v1" &&
                   "ceremony" in project.content) ||
                 (project.templateVersionId === "green-garden-v1" &&
@@ -151,8 +154,11 @@ export function RequestDetail({ requestId }: { requestId: string }) {
                 />
               )}
             {project &&
-            ((project.templateVersionId === "watercolor-roses-v1" &&
-              "venueAddress" in project.content) ||
+            ((project.templateVersionId === "warm-portrait-v1" &&
+              "paletteWomen" in project.content) ||
+              (project.templateVersionId === "watercolor-roses-v1" &&
+                "venueAddress" in project.content &&
+                !("paletteWomen" in project.content)) ||
               (project.templateVersionId === "romantic-v1" &&
                 "ceremony" in project.content) ||
               (project.templateVersionId === "green-garden-v1" &&

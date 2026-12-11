@@ -38,6 +38,7 @@ test("anonymous catalog returns only public metadata from the configured catalog
     "green-garden-v1",
     "olive-letter-v1",
     "romantic-v1",
+    "warm-portrait-v1",
     "watercolor-roses-v1",
     "wedding-garden-v1",
     "wedding-together-v1",

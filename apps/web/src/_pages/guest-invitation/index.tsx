@@ -1,3 +1,4 @@
+import { WarmPortraitInvitation } from "@entities/invitation/ui/warm-portrait/invitation";
 import { WatercolorRosesInvitation } from "@entities/invitation/ui/watercolor-roses/invitation";
 import { RomanticInvitation } from "@entities/invitation/ui/romantic/invitation";
 import { notFound } from "next/navigation";
@@ -93,6 +94,22 @@ export async function GuestInvitationPage({ slug }: { slug: string }) {
         />
       </main>
     );
+  if ("paletteWomen" in content) {
+    if (invitation.templateVersionId !== "warm-portrait-v1") notFound();
+    return (
+      <main>
+        <WarmPortraitInvitation
+          content={content}
+          photoUrl={cover ? "/cover/" + snapshotId : undefined}
+          reply={
+            rsvp ? (
+              <GuestRsvp slug={slug} schema={rsvp} locale={content.locale} />
+            ) : undefined
+          }
+        />
+      </main>
+    );
+  }
   if (!rsvp) notFound();
   if ("venueAddress" in content) {
     if (invitation.templateVersionId !== "watercolor-roses-v1") notFound();

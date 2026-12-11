@@ -29,6 +29,7 @@ describe("CategoryPicker", () => {
           order: "Order",
           empty: "No templates",
           watercolorRoses: "Watercolor Roses description",
+          warmPortrait: "Warm Portrait description",
           romantic: "Romantic description",
         }}
       />,

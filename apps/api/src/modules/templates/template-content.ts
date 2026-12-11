@@ -23,6 +23,14 @@ import {
   validateWatercolorRosesContent,
   validateWatercolorRosesDraft,
 } from "./watercolor-roses/watercolor-roses-template";
+import {
+  WARM_PORTRAIT_VERSION_ID,
+  WarmPortraitContentDto,
+  createWarmPortraitDraft,
+  validateWarmPortraitComplete,
+  validateWarmPortraitContent,
+  validateWarmPortraitDraft,
+} from "./warm-portrait/warm-portrait-template";
 import { OLIVE_LETTER_TEMPLATE_VERSION_ID, OliveLetterContentDto } from "./olive-letter/olive-letter-content.dto";
 import { createOliveLetterDraft, validateOliveLetterComplete, validateOliveLetterContent, validateOliveLetterDraft } from "./olive-letter/olive-letter-template";
 import {
@@ -74,10 +82,11 @@ export const TEMPLATE_VERSION_IDS = [
   GREEN_GARDEN_VERSION_ID,
   ROMANTIC_VERSION_ID,
   WATERCOLOR_ROSES_VERSION_ID,
+  WARM_PORTRAIT_VERSION_ID,
 ] as const;
 export type TemplateVersionId = (typeof TEMPLATE_VERSION_IDS)[number];
 export type TemplateContent =
-  GardenContentDto | TogetherContentDto | ConfettiContentDto | AnniversaryContentDto | OliveLetterContentDto | GreenGardenContentDto | RomanticContentDto | WatercolorRosesContentDto;
+  GardenContentDto | TogetherContentDto | ConfettiContentDto | AnniversaryContentDto | OliveLetterContentDto | GreenGardenContentDto | RomanticContentDto | WatercolorRosesContentDto | WarmPortraitContentDto;
 
 export const templateContentModels = [
   GardenContentDto,
@@ -88,6 +97,7 @@ export const templateContentModels = [
   GreenGardenContentDto,
   RomanticContentDto,
   WatercolorRosesContentDto,
+  WarmPortraitContentDto,
 ];
 export const templateContentSchema = {
   oneOf: templateContentModels.map((model) => ({ $ref: getSchemaPath(model) })),
@@ -98,6 +108,7 @@ export function createTemplateDraft(
   version: string,
   title: string,
 ) {
+  if (version === WARM_PORTRAIT_VERSION_ID) return createWarmPortraitDraft(title);
   if (version === WATERCOLOR_ROSES_VERSION_ID) return createWatercolorRosesDraft(title);
   if (version === ROMANTIC_VERSION_ID) return createRomanticDraft(title);
   if (version === GREEN_GARDEN_VERSION_ID)
@@ -115,6 +126,12 @@ export function createTemplateDraft(
 
 export function templateValidators(version: string) {
   switch (version) {
+    case WARM_PORTRAIT_VERSION_ID:
+      return {
+        draft: validateWarmPortraitDraft,
+        complete: validateWarmPortraitComplete,
+        content: validateWarmPortraitContent,
+      };
     case WATERCOLOR_ROSES_VERSION_ID:
       return {
         draft: validateWatercolorRosesDraft,

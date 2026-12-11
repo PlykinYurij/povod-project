@@ -36,6 +36,7 @@ async function CategoryOptions() {
         order: t("order"),
         empty: t("emptyCategory"),
         watercolorRoses: catalog("watercolorRosesDescription"),
+        warmPortrait: catalog("warmPortraitDescription"),
         romantic: catalog("romanticDescription"),
       }}
     />

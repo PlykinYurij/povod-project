@@ -15,6 +15,7 @@ import {
   GreenGardenEditor,
   RomanticEditor,
   WatercolorRosesEditor,
+  WarmPortraitEditor,
   OliveLetterEditor,
   TogetherEditor,
 } from "@features/edit-garden-draft";
@@ -60,8 +61,19 @@ function EditorContent({ projectId }: { projectId: string }) {
   }
   if (!project.data.canEditDraft) return <Alert>{t("locked")}</Alert>;
   if (
+    project.data.templateVersionId === "warm-portrait-v1" &&
+    "paletteWomen" in project.data.content
+  )
+    return (
+      <WarmPortraitEditor
+        project={project.data}
+        photoSource={{ kind: "owner", id: projectId }}
+      />
+    );
+  if (
     project.data.templateVersionId === "watercolor-roses-v1" &&
-    "venueAddress" in project.data.content
+    "venueAddress" in project.data.content &&
+    !("paletteWomen" in project.data.content)
   )
     return <WatercolorRosesEditor project={project.data} />;
   if (

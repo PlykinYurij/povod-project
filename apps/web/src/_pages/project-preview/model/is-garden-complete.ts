@@ -1,7 +1,12 @@
+import { warmPortraitMissingFields } from "@entities/invitation/warm-portrait-required";
 import { watercolorRosesMissingFields } from "@entities/invitation/watercolor-roses-required";
 import type { ProjectDto } from "@shared/api";
 
 export function isGardenComplete({ content, title }: ProjectDto): boolean {
+  if ("paletteWomen" in content)
+    return (
+      warmPortraitMissingFields(title, content, content.locale).length === 0
+    );
   if ("venueAddress" in content)
     return (
       watercolorRosesMissingFields(title, content, content.locale).length === 0

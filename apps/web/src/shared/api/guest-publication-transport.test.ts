@@ -192,3 +192,65 @@ test("the browser posts through its own guest address without cookies or a CSRF 
   expect(options.headers.get("X-CSRF-Token")).toBeNull();
   expect(options.headers.get("Idempotency-Key")).toBe(id);
 });
+
+test("Warm Portrait accepts a guest snapshot with RSVP switched off and rejects a conflicting form", async () => {
+  vi.stubEnv("POVOD_INTERNAL_API_ORIGIN", "http://127.0.0.1:4000");
+  const snapshot = {
+    templateVersionId: "warm-portrait-v1",
+    snapshotId: id,
+    cover: null,
+    rsvp: null,
+    content: {
+      locale: "ru",
+      firstName: "Anna",
+      secondName: "Ivan",
+      date: "2027-08-15",
+      greeting: "",
+      message: "",
+      dressCode: "",
+      dressMenNote: "",
+      dressNote: "",
+      gifts: "",
+      giftsNote: "",
+      rsvpNote: "",
+      venueName: "",
+      venueAddress: "",
+      venueNote: "",
+      paletteWomen: [],
+      paletteMen: [],
+      photo: { mediaId: null, alt: "" },
+      schedule: [],
+      contacts: [],
+      blocks: {
+        welcome: true,
+        calendar: true,
+        dress: true,
+        gifts: true,
+        schedule: true,
+        venue: true,
+        rsvp: false,
+        contacts: true,
+      },
+    },
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(snapshot))
+      .mockResolvedValueOnce(
+        Response.json({
+          ...snapshot,
+          rsvp: {
+            formVersionId: id,
+            schema: "garden-v1",
+            nameMaxLength: 80,
+            maxCompanions: 2,
+          },
+        }),
+      ),
+  );
+  const path = "/api/v1/public/invitations/by-address/warm-portrait";
+  await expect(apiFetch(path)).resolves.toMatchObject(snapshot);
+  await expect(apiFetch(path)).rejects.toMatchObject({ status: 503 });
+});

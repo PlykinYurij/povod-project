@@ -41,7 +41,8 @@ const fields = [
 function read(project: ProjectDto): Values {
   if (
     project.templateVersionId !== "watercolor-roses-v1" ||
-    !("venueAddress" in project.content)
+    !("venueAddress" in project.content) ||
+    "paletteWomen" in project.content
   ) {
     throw new Error(
       "Unexpected invitation schema for the Watercolor Roses editor",

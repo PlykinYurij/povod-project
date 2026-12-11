@@ -15,13 +15,14 @@ export async function readActiveRsvpForm(
       formVersionId: string;
       formSchema: RsvpFormSchema;
       templateVersionId: string;
+      content: unknown;
     }[]
   >`
     SELECT p.id AS "publicationId", s.id AS "formVersionId", s.form_schema::text AS "formSchema",
-      project.template_version_id AS "templateVersionId"
+      project.template_version_id AS "templateVersionId", s.content
     ${activePublicationBySlug(slug)}
   `;
-  if (!form || !supportsGuestRsvp(form.templateVersionId)) throw invitationUnavailable();
+  if (!form || !supportsGuestRsvp(form.templateVersionId, form.content)) throw invitationUnavailable();
   return form;
 }
 

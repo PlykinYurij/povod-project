@@ -1,6 +1,7 @@
 "use client";
 
 import { WatercolorRosesInvitation } from "@entities/invitation/ui/watercolor-roses/invitation";
+import { WarmPortraitInvitation } from "@entities/invitation/ui/warm-portrait/invitation";
 import { RomanticInvitation } from "@entities/invitation/ui/romantic/invitation";
 import { OliveLetterInvitation } from "@entities/invitation/olive-letter";
 import { GreenGardenInvitation } from "@entities/invitation/green-garden";
@@ -19,6 +20,7 @@ import type {
   GreenGardenContentDto,
   RomanticContentDto,
   WatercolorRosesContentDto,
+  WarmPortraitContentDto,
   ConfettiContentDto,
   TogetherContentDto,
 } from "@shared/api";
@@ -44,7 +46,8 @@ export function PrivateGardenPreview({
     | OliveLetterContentDto
     | GreenGardenContentDto
     | RomanticContentDto
-    | WatercolorRosesContentDto;
+    | WatercolorRosesContentDto
+    | WarmPortraitContentDto;
   rsvp?: ReactNode;
   idPrefix?: string;
 }) {
@@ -76,7 +79,13 @@ export function PrivateGardenPreview({
           </Button>
         </Alert>
       )}
-      {"venueAddress" in content ? (
+      {"paletteWomen" in content ? (
+        <WarmPortraitInvitation
+          content={content}
+          photoUrl={image.src}
+          reply={content.blocks.rsvp ? rsvp : undefined}
+        />
+      ) : "venueAddress" in content ? (
         <WatercolorRosesInvitation content={content} reply={rsvp} />
       ) : "ceremony" in content ? (
         <RomanticInvitation content={content} reply={rsvp} />

@@ -9,6 +9,8 @@ import { ROMANTIC_VERSION_ID } from "./romantic/romantic-template";
 
 import { WATERCOLOR_ROSES_VERSION_ID } from "./watercolor-roses/watercolor-roses-template";
 
+import { WARM_PORTRAIT_VERSION_ID } from "./warm-portrait/warm-portrait-template";
+
 const palettes = {
   ru: [
     { id: "sage", title: "Шалфей" },
@@ -53,7 +55,10 @@ export function registeredTemplate(
         version.rendererKey === "romantic-v1") ||
       (version.id === WATERCOLOR_ROSES_VERSION_ID &&
         version.templateId === "watercolor-roses" &&
-        version.rendererKey === "watercolor-roses-v1"))
+        version.rendererKey === "watercolor-roses-v1") ||
+      (version.id === WARM_PORTRAIT_VERSION_ID &&
+        version.templateId === "warm-portrait" &&
+        version.rendererKey === "warm-portrait-v1"))
   );
 }
 
@@ -64,6 +69,25 @@ export function templateMetadata(
   TemplateSummaryDto,
   "eventType" | "themes" | "blocks" | "demoPath" | "previewImagePath"
 > {
+  if (version === WARM_PORTRAIT_VERSION_ID) {
+    return {
+      eventType: "wedding",
+      themes: [],
+      blocks: [
+        { id: "cover", required: true },
+        { id: "welcome", required: false },
+        { id: "calendar", required: false },
+        { id: "dress", required: false },
+        { id: "gifts", required: false },
+        { id: "schedule", required: false },
+        { id: "venue", required: false },
+        { id: "rsvp", required: false },
+        { id: "contacts", required: false },
+      ],
+      demoPath: "/templates/warm-portrait",
+      previewImagePath: "/templates/warm-portrait/cover.webp",
+    };
+  }
   if (version === WATERCOLOR_ROSES_VERSION_ID) {
     return {
       eventType: "wedding",

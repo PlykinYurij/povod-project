@@ -4399,7 +4399,7 @@
   "info": {
     "title": "Повод API",
     "description": "",
-    "version": "0.35.0",
+    "version": "0.36.0",
     "contact": {}
   },
   "tags": [],
@@ -6210,6 +6210,204 @@
           "venueNote"
         ]
       },
+      "WarmPortraitScheduleDto": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "maxLength": 5
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "time",
+          "description"
+        ]
+      },
+      "WarmPortraitBlocksDto": {
+        "type": "object",
+        "properties": {
+          "welcome": {
+            "type": "boolean"
+          },
+          "calendar": {
+            "type": "boolean"
+          },
+          "dress": {
+            "type": "boolean"
+          },
+          "gifts": {
+            "type": "boolean"
+          },
+          "schedule": {
+            "type": "boolean"
+          },
+          "venue": {
+            "type": "boolean"
+          },
+          "rsvp": {
+            "type": "boolean"
+          },
+          "contacts": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "welcome",
+          "calendar",
+          "dress",
+          "gifts",
+          "schedule",
+          "venue",
+          "rsvp",
+          "contacts"
+        ]
+      },
+      "WarmPortraitContactDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "phone": {
+            "type": "string",
+            "maxLength": 32
+          }
+        },
+        "required": [
+          "name",
+          "phone"
+        ]
+      },
+      "WarmPortraitContentDto": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "enum": [
+              "ru",
+              "en"
+            ]
+          },
+          "firstName": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "secondName": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "greeting": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "schedule": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarmPortraitScheduleDto"
+            }
+          },
+          "photo": {
+            "$ref": "#/components/schemas/AnniversaryPhotoDto"
+          },
+          "blocks": {
+            "$ref": "#/components/schemas/WarmPortraitBlocksDto"
+          },
+          "dressCode": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "dressMenNote": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "dressNote": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "gifts": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "giftsNote": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "rsvpNote": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "paletteWomen": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "paletteMen": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "contacts": {
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarmPortraitContactDto"
+            }
+          },
+          "venueName": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "venueAddress": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "venueNote": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [
+          "locale",
+          "firstName",
+          "secondName",
+          "date",
+          "greeting",
+          "message",
+          "schedule",
+          "photo",
+          "blocks",
+          "dressCode",
+          "dressMenNote",
+          "dressNote",
+          "gifts",
+          "giftsNote",
+          "rsvpNote",
+          "paletteWomen",
+          "paletteMen",
+          "contacts",
+          "venueName",
+          "venueAddress",
+          "venueNote"
+        ]
+      },
       "ProjectDto": {
         "type": "object",
         "properties": {
@@ -6281,6 +6479,9 @@
               },
               {
                 "$ref": "#/components/schemas/WatercolorRosesContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/WarmPortraitContentDto"
               }
             ]
           }
@@ -6329,6 +6530,9 @@
               },
               {
                 "$ref": "#/components/schemas/WatercolorRosesContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/WarmPortraitContentDto"
               }
             ]
           },
@@ -7228,7 +7432,8 @@
               "olive-letter-v1",
               "green-garden-v1",
               "romantic-v1",
-              "watercolor-roses-v1"
+              "watercolor-roses-v1",
+              "warm-portrait-v1"
             ]
           },
           "snapshotId": {
@@ -7260,6 +7465,9 @@
               },
               {
                 "$ref": "#/components/schemas/WatercolorRosesContentDto"
+              },
+              {
+                "$ref": "#/components/schemas/WarmPortraitContentDto"
               }
             ]
           },

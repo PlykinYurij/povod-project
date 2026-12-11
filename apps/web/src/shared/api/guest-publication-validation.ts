@@ -194,12 +194,21 @@ export function isGuestPublication(value: unknown): boolean {
       value.templateVersionId !== "olive-letter-v1" &&
       value.templateVersionId !== "green-garden-v1" &&
       value.templateVersionId !== "romantic-v1" &&
-      value.templateVersionId !== "watercolor-roses-v1") ||
+      value.templateVersionId !== "watercolor-roses-v1" &&
+      value.templateVersionId !== "warm-portrait-v1") ||
     typeof value.snapshotId !== "string" ||
     !isProjectId(value.snapshotId) ||
     !record(value.content)
   )
     return false;
+  if (value.templateVersionId === "warm-portrait-v1")
+    return isWarmPortraitPublication(
+      value.content,
+      value.snapshotId,
+      value.cover,
+      value.rsvp,
+    );
+  if ("paletteWomen" in value.content) return false;
   if (
     value.templateVersionId === "olive-letter-v1"
       ? value.rsvp !== null
@@ -327,5 +336,86 @@ export function isRsvpReceipt(value: unknown): boolean {
     isProjectId(value.responseId) &&
     typeof value.receivedAt === "string" &&
     Number.isFinite(Date.parse(value.receivedAt))
+  );
+}
+
+function isWarmPortraitPublication(
+  content: Record<string, unknown>,
+  snapshotId: string,
+  cover: unknown,
+  rsvp: unknown,
+): boolean {
+  const { blocks, photo, contacts, schedule } = content;
+  if (
+    !record(blocks) ||
+    ![
+      "welcome",
+      "calendar",
+      "dress",
+      "gifts",
+      "schedule",
+      "venue",
+      "rsvp",
+      "contacts",
+    ].every((key) => typeof blocks[key] === "boolean")
+  )
+    return false;
+  if (
+    blocks.rsvp
+      ? !record(rsvp) ||
+        rsvp.formVersionId !== snapshotId ||
+        rsvp.schema !== "garden-v1" ||
+        rsvp.nameMaxLength !== 80 ||
+        rsvp.maxCompanions !== 2
+      : rsvp !== null
+  )
+    return false;
+  if (
+    !record(photo) ||
+    typeof photo.alt !== "string" ||
+    "heroMediaId" in content
+  )
+    return false;
+  if (
+    cover === null
+      ? photo.mediaId !== null
+      : !record(cover) ||
+        photo.mediaId !== snapshotId ||
+        !validDimension(cover.width) ||
+        !validDimension(cover.height)
+  )
+    return false;
+  const palette = (colors: unknown, limit: number) =>
+    Array.isArray(colors) &&
+    colors.length <= limit &&
+    colors.every(
+      (color) => typeof color === "string" && /^#[\da-f]{6}$/i.test(color),
+    );
+  return (
+    (content.locale === "ru" || content.locale === "en") &&
+    hasText(content, [
+      "firstName",
+      "secondName",
+      "date",
+      "greeting",
+      "message",
+      "dressCode",
+      "dressMenNote",
+      "dressNote",
+      "gifts",
+      "giftsNote",
+      "rsvpNote",
+      "venueName",
+      "venueAddress",
+      "venueNote",
+    ]) &&
+    palette(content.paletteWomen, 5) &&
+    palette(content.paletteMen, 2) &&
+    Array.isArray(schedule) &&
+    schedule.length <= 5 &&
+    schedule.every((entry) => hasText(entry, ["time", "description"])) &&
+    Array.isArray(contacts) &&
+    contacts.length <= 4 &&
+    contacts.every((entry) => hasText(entry, ["name", "phone"]))
   );
 }
